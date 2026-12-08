@@ -1,0 +1,1935 @@
+#+TITLE: Mandolin Chord Patterns
+#+STARTUP: overview
+#+OPTIONS: toc:2 ^:nil
+
+Chord voicings transcribed from a mandolin chord book (pages 10-36, keys C,
+D♭, D and E♭). Every chord quality has three voicings per key, from low on the
+neck to high. The data is meant to be parsed by a web app in which the user
+picks the key (root) and the chord quality.
+
+One pattern is not from the book: the classic bluegrass *chop chord* (the
+four-finger "Monroe" G chop, =7-5-2-3= in G) is added as a fourth major
+voicing in every key. It has no open strings, so it moves to any key.
+Rows that are not from the book have a value in the =Name= column.
+
+* Conventions
+
+- Tuning :: standard mandolin tuning, G3 D4 A4 E5 (each course is a pair of
+  strings tuned in unison). Open-string pitch classes: G=7, D=2, A=9, E=4.
+- String order :: every 4-value field is written low to high: =G D A E=.
+  In the book diagrams the G string is the leftmost vertical line.
+- Frets :: absolute fret numbers. =0= = open string, =x= = muted / not played.
+- Fingers :: =1= index, =2= middle, =3= ring, =4= pinky, =o= open, =x= muted.
+  The same finger on more than one string means a barre (or partial barre)
+  across those strings at that fret.
+- Position :: the fret of the top row of the diagram (the "N fr" label in
+  the book). =1= means the diagram starts at the nut.
+- Intervals :: chord tone each string plays, relative to the root: =1= root,
+  =b3= minor third, =3= major third, =4=/=11=, =b5=, =5=, =#5=, =6=/=13=,
+  =bb7= (diminished seventh), =b7=, =7=, =b9=, =9=, =#9=.
+- Notes :: the pitch each string sounds, spelled correctly for the key.
+- Movable :: =yes= when the voicing uses no open strings. Such a shape can be
+  slid up or down the neck to play the same quality in any key (shift every
+  fret by the number of semitones between the old and the new root).
+  Shapes with open strings only work in the key shown.
+- Name :: empty for book voicings; otherwise the name of an added pattern.
+- Shape :: frets relative to the lowest fretted note (=0= = lowest fret in
+  the shape). Use it to compare and deduplicate shapes across keys.
+
+* Transposing to other keys (for the web app)
+
+Only C, D♭, D and E♭ are in the source pages. To show another key:
+
+1. Find the semitone offset =n= from a source key to the target key
+   (C=0, C#/Db=1, D=2, D#/Eb=3, E=4, F=5, F#/Gb=6, G=7, G#/Ab=8, A=9,
+   A#/Bb=10, B=11).
+2. Take the *movable* voicings and add =n= to every fretted string (subtract
+   12 if the shape goes past roughly fret 15).
+3. Use the interval field to label the notes; the intervals do not change.
+
+Since every quality is given in four adjacent keys, a target key can be
+reached by the smallest shift from the nearest source key. This keeps shapes
+in a playable position.
+
+Formula: fret = (pitch class of root + interval semitones - open string pitch
+class) mod 12, plus 12 if needed to land in the diagram window.
+
+Interval semitones: 1=0, b9=1, 9=2, #9=3, b3=3, 3=4, 4=5, 11=5, b5=6, 5=7,
+#5=8, 6=9, 13=9, bb7=9, b7=10, 7=11.
+
+* Chord qualities
+
+| ID      | Chord type                | Symbol (C) | Formula          |
+|---------+---------------------------+------------+------------------|
+| major   | Major                     | C          | 1-3-5            |
+| minor   | Minor                     | Cm         | 1-b3-5           |
+| aug     | Augmented                 | C+         | 1-3-#5           |
+| dim     | Diminished                | C°         | 1-b3-b5          |
+| 5       | Fifth (Power Chord)       | C5         | 1-5              |
+| add9    | Added Ninth               | Cadd9      | 1-3-5-9          |
+| m(add9) | Minor Added Ninth         | Cm(add9)   | 1-b3-5-9         |
+| sus4    | Suspended Fourth          | Csus4      | 1-4-5            |
+| sus2    | Suspended Second          | Csus2      | 1-2-5            |
+| 6       | Sixth                     | C6         | 1-3-5-6          |
+| m6      | Minor Sixth               | Cm6        | 1-b3-5-6         |
+| maj7    | Major Seventh             | Cmaj7      | 1-3-5-7          |
+| maj9    | Major Ninth               | Cmaj9      | 1-3-5-7-9        |
+| m7      | Minor Seventh             | Cm7        | 1-b3-5-b7        |
+| m(maj7) | Minor, Major Seventh      | Cm(maj7)   | 1-b3-5-7         |
+| m7b5    | Minor Seventh, Flat Fifth | Cm7b5      | 1-b3-b5-b7       |
+| m9      | Minor Ninth               | Cm9        | 1-b3-5-b7-9      |
+| m11     | Minor Eleventh            | Cm11       | 1-b3-5-b7-9-11   |
+| 7       | Seventh                   | C7         | 1-3-5-b7         |
+| 7sus4   | Seventh, Suspended Fourth | C7sus4     | 1-4-5-b7         |
+| +7      | Augmented Seventh         | C+7        | 1-3-#5-b7        |
+| 7b5     | Seventh, Flat Fifth       | C7b5       | 1-3-b5-b7        |
+| 9       | Ninth                     | C9         | 1-3-5-b7-9       |
+| 7#9     | Seventh, Sharp Ninth      | C7#9       | 1-3-5-b7-#9      |
+| 7b9     | Seventh, Flat Ninth       | C7b9       | 1-3-5-b7-b9      |
+| 11      | Eleventh                  | C11        | 1-3-5-b7-9-11    |
+| 13      | Thirteenth                | C13        | 1-3-5-b7-9-11-13 |
+| dim7    | Diminished Seventh        | C°7        | 1-b3-b5-bb7      |
+
+- Eleventh: The 3rd is sometimes omitted from an eleventh chord.
+- Thirteenth: The 11th is sometimes omitted from a thirteenth chord.
+
+* Key of C
+:PROPERTIES:
+:ROOT: C
+:ROOT_SEMITONE: 0
+:BOOK_PAGES: 10-15
+:END:
+
+** C — Major
+:PROPERTIES:
+:ROOT: C
+:QUALITY: major
+:NAME: Major
+:SYMBOL: C
+:FORMULA: 1-3-5
+:NOTES: C E G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name                                              |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+---------------------------------------------------|
+| 1 | 0-2-3-3         | o 1 2 3 | 5 3 1 5   | G E C G | 1        | no      | o-0-1-1 |                                                   |
+| 2 | 0-2-3-0         | o 1 2 o | 5 3 1 3   | G E C E | 1        | no      | o-0-1-o |                                                   |
+| 3 | 5-5-7-8         | 1 1 3 4 | 1 5 3 1   | C G E C | 5        | yes     | 0-0-2-3 |                                                   |
+| 4 | 12-10-7-8       | 4 3 1 2 | 5 1 3 1   | G C E C | 7        | yes     | 5-3-0-1 | Chop chord (Monroe G chop shape, not in the book) |
+
+** Cm — Minor
+:PROPERTIES:
+:ROOT: C
+:QUALITY: minor
+:NAME: Minor
+:SYMBOL: Cm
+:FORMULA: 1-b3-5
+:NOTES: C Eb G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 0-1-3-3         | o 1 3 4 | 5 b3 1 5  | G Eb C G | 1        | no      | o-0-2-2 |      |
+| 2 | 5-5-6-3         | 2 3 4 1 | 1 5 b3 5  | C G Eb G | 3        | yes     | 2-2-3-0 |      |
+| 3 | 5-5-6-8         | 1 1 2 4 | 1 5 b3 1  | C G Eb C | 5        | yes     | 0-0-1-3 |      |
+
+** C+ — Augmented
+:PROPERTIES:
+:ROOT: C
+:QUALITY: aug
+:NAME: Augmented
+:SYMBOL: C+
+:FORMULA: 1-3-#5
+:NOTES: C E G#
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 1-2-3-4         | 1 2 3 4 | #5 3 1 #5 | G# E C G# | 1        | yes     | 0-1-2-3 |      |
+| 2 | 1-2-3-0         | 1 2 3 o | #5 3 1 3  | G# E C E  | 1        | no      | 0-1-2-o |      |
+| 3 | 5-6-7-8         | 1 2 3 4 | 1 #5 3 1  | C G# E C  | 5        | yes     | 0-1-2-3 |      |
+
+** C° — Diminished
+:PROPERTIES:
+:ROOT: C
+:QUALITY: dim
+:NAME: Diminished
+:SYMBOL: C°
+:FORMULA: 1-b3-b5
+:NOTES: C Eb Gb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 5-1-3-2         | 4 1 3 2 | 1 b3 1 b5 | C Eb C Gb | 1        | yes     | 4-0-2-1 |      |
+| 2 | 5-4-6-8         | 2 1 3 4 | 1 b5 b3 1 | C Gb Eb C | 4        | yes     | 1-0-2-4 |      |
+| 3 | 8-10-9-8        | 1 3 2 1 | b3 1 b5 1 | Eb C Gb C | 8        | yes     | 0-2-1-0 |      |
+
+** C5 — Fifth (Power Chord)
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 5
+:NAME: Fifth (Power Chord)
+:SYMBOL: C5
+:FORMULA: 1-5
+:NOTES: C G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 0-5-3-3         | o 3 1 1 | 5 5 1 5   | G G C G | 1        | no      | o-2-0-0 |      |
+| 2 | 5-5-3-3         | 3 4 1 1 | 1 5 1 5   | C G C G | 1        | yes     | 2-2-0-0 |      |
+| 3 | 5-5-10-8        | 1 1 4 3 | 1 5 5 1   | C G G C | 5        | yes     | 0-0-5-3 |      |
+
+** Cadd9 — Added Ninth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: add9
+:NAME: Added Ninth
+:SYMBOL: Cadd9
+:FORMULA: 1-3-5-9
+:NOTES: C E G D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 0-0-3-0         | o o 2 o | 5 9 1 3   | G D C E | 1        | no      | o-o-0-o |      |
+| 2 | 5-2-5-3         | 3 1 4 2 | 1 3 9 5   | C E D G | 1        | yes     | 3-0-3-1 |      |
+| 3 | 5-5-7-10        | 1 1 2 4 | 1 5 3 9   | C G E D | 5        | yes     | 0-0-2-5 |      |
+
+** Cm(add9) — Minor Added Ninth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: m(add9)
+:NAME: Minor Added Ninth
+:SYMBOL: Cm(add9)
+:FORMULA: 1-b3-5-9
+:NOTES: C Eb G D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 5-1-5-3         | 3 1 4 2 | 1 b3 9 5  | C Eb D G | 1        | yes     | 4-0-4-2 |      |
+| 2 | 5-5-6-10        | 1 1 2 4 | 1 5 b3 9  | C G Eb D | 5        | yes     | 0-0-1-5 |      |
+| 3 | 8-5-5-8         | 3 1 1 4 | b3 5 9 1  | Eb G D C | 5        | yes     | 3-0-0-3 |      |
+
+** Csus4 — Suspended Fourth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: sus4
+:NAME: Suspended Fourth
+:SYMBOL: Csus4
+:FORMULA: 1-4-5
+:NOTES: C F G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 0-3-3-3         | o 1 1 1 | 5 4 1 5   | G F C G | 1        | no      | o-0-0-0 |      |
+| 2 | 0-3-3-1         | o 3 4 1 | 5 4 1 4   | G F C F | 1        | no      | o-2-2-0 |      |
+| 3 | 5-5-8-8         | 1 1 3 4 | 1 5 4 1   | C G F C | 5        | yes     | 0-0-3-3 |      |
+
+** Csus2 — Suspended Second
+:PROPERTIES:
+:ROOT: C
+:QUALITY: sus2
+:NAME: Suspended Second
+:SYMBOL: Csus2
+:FORMULA: 1-2-5
+:NOTES: C D G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 0-0-3-3         | o o 2 3 | 5 2 1 5   | G D C G | 1        | no      | o-o-0-0 |      |
+| 2 | 5-5-5-3         | 2 3 4 1 | 1 5 2 5   | C G D G | 1        | yes     | 2-2-2-0 |      |
+| 3 | 5-5-5-8         | 1 1 1 4 | 1 5 2 1   | C G D C | 5        | yes     | 0-0-0-3 |      |
+
+** C6 — Sixth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 6
+:NAME: Sixth
+:SYMBOL: C6
+:FORMULA: 1-3-5-6
+:NOTES: C E G A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-2-3-3         | 1 1 2 3 | 6 3 1 5   | A E C G | 1        | yes     | 0-0-1-1 |      |
+| 2 | 0-2-3-5         | o 1 2 4 | 5 3 1 6   | G E C A | 1        | no      | o-0-1-3 |      |
+| 3 | 5-5-7-5         | 1 1 3 1 | 1 5 3 6   | C G E A | 5        | yes     | 0-0-2-0 |      |
+
+** Cm6 — Minor Sixth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: m6
+:NAME: Minor Sixth
+:SYMBOL: Cm6
+:FORMULA: 1-b3-5-6
+:NOTES: C Eb G A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 2-1-3-3         | 2 1 3 4 | 6 b3 1 5  | A Eb C G | 1        | yes     | 1-0-2-2 |      |
+| 2 | 0-1-3-5         | o 1 2 4 | 5 b3 1 6  | G Eb C A | 1        | no      | o-0-2-4 |      |
+| 3 | 5-5-6-5         | 1 1 2 1 | 1 5 b3 6  | C G Eb A | 5        | yes     | 0-0-1-0 |      |
+
+** Cmaj7 — Major Seventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: maj7
+:NAME: Major Seventh
+:SYMBOL: Cmaj7
+:FORMULA: 1-3-5-7
+:NOTES: C E G B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 4-2-3-3         | 4 1 2 3 | 7 3 1 5   | B E C G | 1        | yes     | 2-0-1-1 |      |
+| 2 | 5-2-2-3         | 4 1 1 2 | 1 3 7 5   | C E B G | 1        | yes     | 3-0-0-1 |      |
+| 3 | 5-5-7-7         | 1 1 3 4 | 1 5 3 7   | C G E B | 5        | yes     | 0-0-2-2 |      |
+
+** Cmaj9 — Major Ninth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: maj9
+:NAME: Major Ninth
+:SYMBOL: Cmaj9
+:FORMULA: 1-3-5-7-9
+:NOTES: C E G B D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 4-0-3-0         | 3 o 2 o | 7 9 1 3   | B D C E | 1        | no      | 1-o-0-o |      |
+| 2 | 5-2-5-7         | 2 1 3 4 | 1 3 9 7   | C E D B | 2        | yes     | 3-0-3-5 |      |
+| 3 | 7-9-7-8         | 1 3 1 2 | 9 7 3 1   | D B E C | 7        | yes     | 0-2-0-1 |      |
+
+** Cm7 — Minor Seventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: m7
+:NAME: Minor Seventh
+:SYMBOL: Cm7
+:FORMULA: 1-b3-5-b7
+:NOTES: C Eb G Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 3-1-3-3         | 2 1 3 4 | b7 b3 1 5 | Bb Eb C G | 1        | yes     | 2-0-2-2 |      |
+| 2 | 0-1-3-6         | o 1 2 4 | 5 b3 1 b7 | G Eb C Bb | 1        | no      | o-0-2-5 |      |
+| 3 | 5-5-6-6         | 1 1 2 3 | 1 5 b3 b7 | C G Eb Bb | 5        | yes     | 0-0-1-1 |      |
+
+** Cm(maj7) — Minor, Major Seventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: m(maj7)
+:NAME: Minor, Major Seventh
+:SYMBOL: Cm(maj7)
+:FORMULA: 1-b3-5-7
+:NOTES: C Eb G B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 4-1-3-3         | 4 1 2 3 | 7 b3 1 5  | B Eb C G | 1        | yes     | 3-0-2-2 |      |
+| 2 | 5-1-2-3         | 4 1 2 3 | 1 b3 7 5  | C Eb B G | 1        | yes     | 4-0-1-2 |      |
+| 3 | 5-5-6-7         | 1 1 2 3 | 1 5 b3 7  | C G Eb B | 5        | yes     | 0-0-1-2 |      |
+
+** Cm7b5 — Minor Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: m7b5
+:NAME: Minor Seventh, Flat Fifth
+:SYMBOL: Cm7b5
+:FORMULA: 1-b3-b5-b7
+:NOTES: C Eb Gb Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+------------+----------+---------+---------+------|
+| 1 | 3-1-3-2         | 3 1 4 2 | b7 b3 1 b5 | Bb Eb C Gb | 1        | yes     | 2-0-2-1 |      |
+| 2 | 3-4-6-8         | 1 2 3 4 | b7 b5 b3 1 | Bb Gb Eb C | 3        | yes     | 0-1-3-5 |      |
+| 3 | 5-4-6-6         | 2 1 3 4 | 1 b5 b3 b7 | C Gb Eb Bb | 4        | yes     | 1-0-2-2 |      |
+
+** Cm9 — Minor Ninth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: m9
+:NAME: Minor Ninth
+:SYMBOL: Cm9
+:FORMULA: 1-b3-5-b7-9
+:NOTES: C Eb G Bb D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 5-0-6-6         | 2 o 3 4 | 1 9 b3 b7 | C D Eb Bb | 5        | no      | 0-o-1-1 |      |
+| 2 | 5-1-5-6         | 2 1 3 4 | 1 b3 9 b7 | C Eb D Bb | 1        | yes     | 4-0-4-5 |      |
+| 3 | 7-8-6-8         | 2 3 1 4 | 9 b7 b3 1 | D Bb Eb C | 6        | yes     | 1-2-0-2 |      |
+
+** Cm11 — Minor Eleventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: m11
+:NAME: Minor Eleventh
+:SYMBOL: Cm11
+:FORMULA: 1-b3-5-b7-9-11
+:NOTES: C Eb G Bb D F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+-----------+----------+---------+---------+------|
+| 1 | 3-1-3-1         | 3 1 4 1 | b7 b3 1 11 | Bb Eb C F | 1        | yes     | 2-0-2-0 |      |
+| 2 | 5-3-6-6         | 2 1 3 4 | 1 11 b3 b7 | C F Eb Bb | 3        | yes     | 2-0-3-3 |      |
+| 3 | 8-8-8-8         | 1 1 1 1 | b3 b7 11 1 | Eb Bb F C | 8        | yes     | 0-0-0-0 |      |
+
+** C7 — Seventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 7
+:NAME: Seventh
+:SYMBOL: C7
+:FORMULA: 1-3-5-b7
+:NOTES: C E G Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 3-2-3-3         | 2 1 3 4 | b7 3 1 5  | Bb E C G | 1        | yes     | 1-0-1-1 |      |
+| 2 | 0-2-3-6         | o 1 2 4 | 5 3 1 b7  | G E C Bb | 1        | no      | o-0-1-4 |      |
+| 3 | 5-5-7-6         | 1 1 3 2 | 1 5 3 b7  | C G E Bb | 5        | yes     | 0-0-2-1 |      |
+
+** C7sus4 — Seventh, Suspended Fourth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 7sus4
+:NAME: Seventh, Suspended Fourth
+:SYMBOL: C7sus4
+:FORMULA: 1-4-5-b7
+:NOTES: C F G Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 3-3-3-3         | 1 1 1 1 | b7 4 1 5  | Bb F C G | 1        | yes     | 0-0-0-0 |      |
+| 2 | 0-3-3-6         | o 1 1 4 | 5 4 1 b7  | G F C Bb | 1        | no      | o-0-0-3 |      |
+| 3 | 5-5-8-6         | 1 1 4 2 | 1 5 4 b7  | C G F Bb | 5        | yes     | 0-0-3-1 |      |
+
+** C+7 — Augmented Seventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: +7
+:NAME: Augmented Seventh
+:SYMBOL: C+7
+:FORMULA: 1-3-#5-b7
+:NOTES: C E G# Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 3-2-3-4         | 2 1 3 4 | b7 3 1 #5 | Bb E C G# | 1        | yes     | 1-0-1-2 |      |
+| 2 | 3-6-7-8         | 1 2 3 4 | b7 #5 3 1 | Bb G# E C | 3        | yes     | 0-3-4-5 |      |
+| 3 | 5-6-7-6         | 1 2 4 3 | 1 #5 3 b7 | C G# E Bb | 5        | yes     | 0-1-2-1 |      |
+
+** C7b5 — Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 7b5
+:NAME: Seventh, Flat Fifth
+:SYMBOL: C7b5
+:FORMULA: 1-3-b5-b7
+:NOTES: C E Gb Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 3-2-3-2         | 2 1 3 1 | b7 3 1 b5 | Bb E C Gb | 1        | yes     | 1-0-1-0 |      |
+| 2 | 3-4-3-0         | 1 3 2 o | b7 b5 1 3 | Bb Gb C E | 1        | no      | 0-1-0-o |      |
+| 3 | 5-4-7-6         | 2 1 4 3 | 1 b5 3 b7 | C Gb E Bb | 4        | yes     | 1-0-3-2 |      |
+
+** C9 — Ninth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 9
+:NAME: Ninth
+:SYMBOL: C9
+:FORMULA: 1-3-5-b7-9
+:NOTES: C E G Bb D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 3-0-3-0         | 2 o 3 o | b7 9 1 3  | Bb D C E | 1        | no      | 0-o-0-o |      |
+| 2 | 5-0-1-0         | 4 o 1 o | 1 9 b7 3  | C D Bb E | 1        | no      | 4-o-0-o |      |
+| 3 | 5-8-7-10        | 1 3 2 4 | 1 b7 3 9  | C Bb E D | 5        | yes     | 0-3-2-5 |      |
+
+** C7#9 — Seventh, Sharp Ninth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 7#9
+:NAME: Seventh, Sharp Ninth
+:SYMBOL: C7#9
+:FORMULA: 1-3-5-b7-#9
+:NOTES: C E G Bb D#
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 3-1-3-0         | 3 1 4 o | b7 #9 1 3 | Bb D# C E | 1        | no      | 2-0-2-o |      |
+| 2 | 5-1-1-0         | 4 1 1 o | 1 #9 b7 3 | C D# Bb E | 1        | no      | 4-0-0-o |      |
+| 3 | 5-2-6-6         | 3 1 4 4 | 1 3 #9 b7 | C E D# Bb | 2        | yes     | 3-0-4-4 |      |
+
+** C7b9 — Seventh, Flat Ninth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 7b9
+:NAME: Seventh, Flat Ninth
+:SYMBOL: C7b9
+:FORMULA: 1-3-5-b7-b9
+:NOTES: C E G Bb Db
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 5-2-4-6         | 3 1 2 4 | 1 3 b9 b7 | C E Db Bb | 2        | yes     | 3-0-2-4 |      |
+| 2 | 5-8-4-0         | 2 4 1 o | 1 b7 b9 3 | C Bb Db E | 4        | no      | 1-4-0-o |      |
+| 3 | 5-8-7-9         | 1 3 2 4 | 1 b7 3 b9 | C Bb E Db | 5        | yes     | 0-3-2-4 |      |
+
+** C11 — Eleventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 11
+:NAME: Eleventh
+:SYMBOL: C11
+:FORMULA: 1-3-5-b7-9-11
+:NOTES: C E G Bb D F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 3-2-3-1         | 3 2 4 1 | b7 3 1 11 | Bb E C F | 1        | yes     | 2-1-2-0 |      |
+| 2 | 3-3-3-0         | 2 3 4 o | b7 11 1 3 | Bb F C E | 1        | no      | 0-0-0-o |      |
+| 3 | 5-3-7-6         | 2 1 4 3 | 1 11 3 b7 | C F E Bb | 3        | yes     | 2-0-4-3 |      |
+
+Note: The 3rd is sometimes omitted from an eleventh chord.
+
+** C13 — Thirteenth
+:PROPERTIES:
+:ROOT: C
+:QUALITY: 13
+:NAME: Thirteenth
+:SYMBOL: C13
+:FORMULA: 1-3-5-b7-9-11-13
+:NOTES: C E G Bb D F A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 3-2-3-5         | 2 1 3 4 | b7 3 1 13 | Bb E C A | 1        | yes     | 1-0-1-3 |      |
+| 2 | 5-8-7-5         | 1 4 3 1 | 1 b7 3 13 | C Bb E A | 5        | yes     | 0-3-2-0 |      |
+| 3 | 9-8-12-8        | 2 1 4 1 | 3 b7 13 1 | E Bb A C | 8        | yes     | 1-0-4-0 |      |
+
+Note: The 11th is sometimes omitted from a thirteenth chord.
+
+** C°7 — Diminished Seventh
+:PROPERTIES:
+:ROOT: C
+:QUALITY: dim7
+:NAME: Diminished Seventh
+:SYMBOL: C°7
+:FORMULA: 1-b3-b5-bb7
+:NOTES: C Eb Gb A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals   | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-------------+-----------+----------+---------+---------+------|
+| 1 | 2-1-3-2         | 2 1 4 3 | bb7 b3 1 b5 | A Eb C Gb | 1        | yes     | 1-0-2-1 |      |
+| 2 | 5-1-0-2         | 4 1 o 2 | 1 b3 bb7 b5 | C Eb A Gb | 1        | no      | 4-0-o-1 |      |
+| 3 | 5-4-6-5         | 2 1 4 3 | 1 b5 b3 bb7 | C Gb Eb A | 4        | yes     | 1-0-2-1 |      |
+
+* Key of D♭ (Db)
+:PROPERTIES:
+:ROOT: Db
+:ROOT_SEMITONE: 1
+:BOOK_PAGES: 16-22
+:END:
+
+** Db — Major
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: major
+:NAME: Major
+:SYMBOL: Db
+:FORMULA: 1-3-5
+:NOTES: Db F Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name                                              |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+---------------------------------------------------|
+| 1 | 1-3-4-4         | 1 3 4 4 | 5 3 1 5   | Ab F Db Ab | 1        | yes     | 0-2-3-3 |                                                   |
+| 2 | 1-3-4-1         | 1 3 4 1 | 5 3 1 3   | Ab F Db F  | 1        | yes     | 0-2-3-0 |                                                   |
+| 3 | 6-6-8-9         | 1 1 3 4 | 1 5 3 1   | Db Ab F Db | 6        | yes     | 0-0-2-3 |                                                   |
+| 4 | 13-11-8-9       | 4 3 1 2 | 5 1 3 1   | Ab Db F Db | 8        | yes     | 5-3-0-1 | Chop chord (Monroe G chop shape, not in the book) |
+
+** Dbm — Minor
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: minor
+:NAME: Minor
+:SYMBOL: Dbm
+:FORMULA: 1-b3-5
+:NOTES: Db E Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 1-2-4-4         | 1 2 4 4 | 5 b3 1 5  | Ab E Db Ab | 1        | yes     | 0-1-3-3 |      |
+| 2 | 6-6-7-4         | 2 3 4 1 | 1 5 b3 5  | Db Ab E Ab | 4        | yes     | 2-2-3-0 |      |
+| 3 | 6-6-7-9         | 1 1 2 4 | 1 5 b3 1  | Db Ab E Db | 6        | yes     | 0-0-1-3 |      |
+
+** Db+ — Augmented
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: aug
+:NAME: Augmented
+:SYMBOL: Db+
+:FORMULA: 1-3-#5
+:NOTES: Db F A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 2-3-4-5         | 1 2 3 4 | #5 3 1 #5 | A F Db A  | 1        | yes     | 0-1-2-3 |      |
+| 2 | 2-3-4-1         | 2 3 4 1 | #5 3 1 3  | A F Db F  | 1        | yes     | 1-2-3-0 |      |
+| 3 | 6-7-8-9         | 1 2 3 4 | 1 #5 3 1  | Db A F Db | 6        | yes     | 0-1-2-3 |      |
+
+** Db° — Diminished
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: dim
+:NAME: Diminished
+:SYMBOL: Db°
+:FORMULA: 1-b3-b5
+:NOTES: Db E G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+-----------+----------+---------+---------+------|
+| 1 | 0-2-4-3         | o 1 3 2 | b5 b3 1 b5 | G E Db G  | 1        | no      | o-0-2-1 |      |
+| 2 | 0-2-4-0         | o 1 3 o | b5 b3 1 b3 | G E Db E  | 1        | no      | o-0-2-o |      |
+| 3 | 6-5-7-9         | 2 1 3 4 | 1 b5 b3 1  | Db G E Db | 5        | yes     | 1-0-2-4 |      |
+
+** Db5 — Fifth (Power Chord)
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 5
+:NAME: Fifth (Power Chord)
+:SYMBOL: Db5
+:FORMULA: 1-5
+:NOTES: Db Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 1-x-4-4         | 1 x 4 4 | 5 x 1 5   | Ab x Db Ab  | 1        | no      | 0-x-3-3 |      |
+| 2 | 6-6-4-4         | 3 4 1 1 | 1 5 1 5   | Db Ab Db Ab | 4        | yes     | 2-2-0-0 |      |
+| 3 | 6-6-11-9        | 1 1 4 3 | 1 5 5 1   | Db Ab Ab Db | 6        | yes     | 0-0-5-3 |      |
+
+** Dbadd9 — Added Ninth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: add9
+:NAME: Added Ninth
+:SYMBOL: Dbadd9
+:FORMULA: 1-3-5-9
+:NOTES: Db F Ab Eb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 1-1-4-1         | 1 1 4 1 | 5 9 1 3   | Ab Eb Db F | 1        | yes     | 0-0-3-0 |      |
+| 2 | 6-3-6-4         | 3 1 4 2 | 1 3 9 5   | Db F Eb Ab | 3        | yes     | 3-0-3-1 |      |
+| 3 | 6-6-8-11        | 1 1 2 4 | 1 5 3 9   | Db Ab F Eb | 6        | yes     | 0-0-2-5 |      |
+
+** Dbm(add9) — Minor Added Ninth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: m(add9)
+:NAME: Minor Added Ninth
+:SYMBOL: Dbm(add9)
+:FORMULA: 1-b3-5-9
+:NOTES: Db E Ab Eb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 1-1-4-0         | 1 1 4 o | 5 9 1 b3  | Ab Eb Db E | 1        | no      | 0-0-3-o |      |
+| 2 | 6-2-6-4         | 3 1 4 2 | 1 b3 9 5  | Db E Eb Ab | 2        | yes     | 4-0-4-2 |      |
+| 3 | 9-6-6-9         | 3 1 1 4 | b3 5 9 1  | E Ab Eb Db | 6        | yes     | 3-0-0-3 |      |
+
+** Dbsus4 — Suspended Fourth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: sus4
+:NAME: Suspended Fourth
+:SYMBOL: Dbsus4
+:FORMULA: 1-4-5
+:NOTES: Db Gb Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 1-4-4-4         | 1 4 4 4 | 5 4 1 5   | Ab Gb Db Ab | 1        | yes     | 0-3-3-3 |      |
+| 2 | 1-4-4-2         | 1 3 4 2 | 5 4 1 4   | Ab Gb Db Gb | 1        | yes     | 0-3-3-1 |      |
+| 3 | 6-6-9-9         | 1 1 4 4 | 1 5 4 1   | Db Ab Gb Db | 6        | yes     | 0-0-3-3 |      |
+
+** Dbsus2 — Suspended Second
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: sus2
+:NAME: Suspended Second
+:SYMBOL: Dbsus2
+:FORMULA: 1-2-5
+:NOTES: Db Eb Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 1-1-4-4         | 1 1 4 4 | 5 2 1 5   | Ab Eb Db Ab | 1        | yes     | 0-0-3-3 |      |
+| 2 | 6-6-6-4         | 2 3 4 1 | 1 5 2 5   | Db Ab Eb Ab | 4        | yes     | 2-2-2-0 |      |
+| 3 | 6-6-6-9         | 1 1 1 4 | 1 5 2 1   | Db Ab Eb Db | 6        | yes     | 0-0-0-3 |      |
+
+** Db6 — Sixth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 6
+:NAME: Sixth
+:SYMBOL: Db6
+:FORMULA: 1-3-5-6
+:NOTES: Db F Ab Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 3-3-4-4         | 1 1 2 3 | 6 3 1 5   | Bb F Db Ab | 1        | yes     | 0-0-1-1 |      |
+| 2 | 1-3-4-6         | 1 2 3 4 | 5 3 1 6   | Ab F Db Bb | 1        | yes     | 0-2-3-5 |      |
+| 3 | 6-6-8-6         | 1 1 3 1 | 1 5 3 6   | Db Ab F Bb | 6        | yes     | 0-0-2-0 |      |
+
+** Dbm6 — Minor Sixth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: m6
+:NAME: Minor Sixth
+:SYMBOL: Dbm6
+:FORMULA: 1-b3-5-6
+:NOTES: Db E Ab Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 3-2-4-4         | 2 1 3 4 | 6 b3 1 5  | Bb E Db Ab | 1        | yes     | 1-0-2-2 |      |
+| 2 | 3-6-4-0         | 1 4 2 o | 6 5 1 b3  | Bb Ab Db E | 3        | no      | 0-3-1-o |      |
+| 3 | 6-6-7-6         | 1 1 2 1 | 1 5 b3 6  | Db Ab E Bb | 6        | yes     | 0-0-1-0 |      |
+
+** Dbmaj7 — Major Seventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: maj7
+:NAME: Major Seventh
+:SYMBOL: Dbmaj7
+:FORMULA: 1-3-5-7
+:NOTES: Db F Ab C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 5-3-4-4         | 4 1 2 3 | 7 3 1 5   | C F Db Ab | 1        | yes     | 2-0-1-1 |      |
+| 2 | 6-3-3-4         | 4 1 1 2 | 1 3 7 5   | Db F C Ab | 3        | yes     | 3-0-0-1 |      |
+| 3 | 6-6-8-8         | 1 1 3 4 | 1 5 3 7   | Db Ab F C | 6        | yes     | 0-0-2-2 |      |
+
+** Dbmaj9 — Major Ninth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: maj9
+:NAME: Major Ninth
+:SYMBOL: Dbmaj9
+:FORMULA: 1-3-5-7-9
+:NOTES: Db F Ab C Eb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 5-1-4-1         | 4 1 3 1 | 7 9 1 3   | C Eb Db F | 1        | yes     | 4-0-3-0 |      |
+| 2 | 6-3-6-8         | 2 1 3 4 | 1 3 9 7   | Db F Eb C | 3        | yes     | 3-0-3-5 |      |
+| 3 | 8-10-8-9        | 1 3 1 2 | 9 7 3 1   | Eb C F Db | 8        | yes     | 0-2-0-1 |      |
+
+** Dbm7 — Minor Seventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: m7
+:NAME: Minor Seventh
+:SYMBOL: Dbm7
+:FORMULA: 1-b3-5-b7
+:NOTES: Db E Ab B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 4-2-4-4         | 2 1 3 4 | b7 b3 1 5 | B E Db Ab | 1        | yes     | 2-0-2-2 |      |
+| 2 | 4-6-4-0         | 1 4 2 o | b7 5 1 b3 | B Ab Db E | 4        | no      | 0-2-0-o |      |
+| 3 | 6-6-7-7         | 1 1 2 3 | 1 5 b3 b7 | Db Ab E B | 6        | yes     | 0-0-1-1 |      |
+
+** Dbm(maj7) — Minor, Major Seventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: m(maj7)
+:NAME: Minor, Major Seventh
+:SYMBOL: Dbm(maj7)
+:FORMULA: 1-b3-5-7
+:NOTES: Db E Ab C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 5-2-4-4         | 4 1 2 3 | 7 b3 1 5  | C E Db Ab | 1        | yes     | 3-0-2-2 |      |
+| 2 | 5-6-4-0         | 2 3 1 o | 7 5 1 b3  | C Ab Db E | 4        | no      | 1-2-0-o |      |
+| 3 | 6-6-7-8         | 1 1 2 3 | 1 5 b3 7  | Db Ab E C | 6        | yes     | 0-0-1-2 |      |
+
+** Dbm7b5 — Minor Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: m7b5
+:NAME: Minor Seventh, Flat Fifth
+:SYMBOL: Dbm7b5
+:FORMULA: 1-b3-b5-b7
+:NOTES: Db E G B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+----------+----------+---------+---------+------|
+| 1 | 4-2-4-3         | 3 1 4 2 | b7 b3 1 b5 | B E Db G | 1        | yes     | 2-0-2-1 |      |
+| 2 | 4-5-4-0         | 1 3 2 o | b7 b5 1 b3 | B G Db E | 1        | no      | 0-1-0-o |      |
+| 3 | 6-5-7-7         | 2 1 3 4 | 1 b5 b3 b7 | Db G E B | 5        | yes     | 1-0-2-2 |      |
+
+** Dbm9 — Minor Ninth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: m9
+:NAME: Minor Ninth
+:SYMBOL: Dbm9
+:FORMULA: 1-b3-5-b7-9
+:NOTES: Db E Ab B Eb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 4-1-4-0         | 3 1 4 o | b7 9 1 b3 | B Eb Db E | 1        | no      | 3-0-3-o |      |
+| 2 | 6-9-6-0         | 1 4 2 o | 1 b7 9 b3 | Db B Eb E | 6        | no      | 0-3-0-o |      |
+| 3 | 8-9-7-9         | 2 3 1 4 | 9 b7 b3 1 | Eb B E Db | 7        | yes     | 1-2-0-2 |      |
+
+** Dbm11 — Minor Eleventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: m11
+:NAME: Minor Eleventh
+:SYMBOL: Dbm11
+:FORMULA: 1-b3-5-b7-9-11
+:NOTES: Db E Ab B Eb Gb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+-----------+----------+---------+---------+------|
+| 1 | 4-4-4-0         | 2 3 4 o | b7 11 1 b3 | B Gb Db E | 1        | no      | 0-0-0-o |      |
+| 2 | 6-4-2-0         | 4 2 1 o | 1 11 b7 b3 | Db Gb B E | 2        | no      | 4-2-0-o |      |
+| 3 | 9-9-9-9         | 1 1 1 1 | b3 b7 11 1 | E B Gb Db | 9        | yes     | 0-0-0-0 |      |
+
+** Db7 — Seventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 7
+:NAME: Seventh
+:SYMBOL: Db7
+:FORMULA: 1-3-5-b7
+:NOTES: Db F Ab B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 4-3-4-4         | 2 1 3 4 | b7 3 1 5  | B F Db Ab | 1        | yes     | 1-0-1-1 |      |
+| 2 | 6-3-2-4         | 4 2 1 3 | 1 3 b7 5  | Db F B Ab | 2        | yes     | 4-1-0-2 |      |
+| 3 | 6-6-8-7         | 1 1 3 2 | 1 5 3 b7  | Db Ab F B | 6        | yes     | 0-0-2-1 |      |
+
+** Db7sus4 — Seventh, Suspended Fourth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 7sus4
+:NAME: Seventh, Suspended Fourth
+:SYMBOL: Db7sus4
+:FORMULA: 1-4-5-b7
+:NOTES: Db Gb Ab B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 4-4-4-4         | 1 1 1 1 | b7 4 1 5  | B Gb Db Ab | 1        | yes     | 0-0-0-0 |      |
+| 2 | 6-4-2-4         | 4 2 1 3 | 1 4 b7 5  | Db Gb B Ab | 2        | yes     | 4-2-0-2 |      |
+| 3 | 6-6-9-7         | 1 1 4 2 | 1 5 4 b7  | Db Ab Gb B | 6        | yes     | 0-0-3-1 |      |
+
+** Db+7 — Augmented Seventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: +7
+:NAME: Augmented Seventh
+:SYMBOL: Db+7
+:FORMULA: 1-3-#5-b7
+:NOTES: Db F A B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 4-3-4-5         | 2 1 3 4 | b7 3 1 #5 | B F Db A | 1        | yes     | 1-0-1-2 |      |
+| 2 | 6-3-2-5         | 4 2 1 3 | 1 3 b7 #5 | Db F B A | 2        | yes     | 4-1-0-3 |      |
+| 3 | 6-7-8-7         | 1 2 4 3 | 1 #5 3 b7 | Db A F B | 6        | yes     | 0-1-2-1 |      |
+
+** Db7b5 — Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 7b5
+:NAME: Seventh, Flat Fifth
+:SYMBOL: Db7b5
+:FORMULA: 1-3-b5-b7
+:NOTES: Db F G B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 4-3-4-3         | 2 1 3 1 | b7 3 1 b5 | B F Db G | 1        | yes     | 1-0-1-0 |      |
+| 2 | 0-3-4-7         | o 1 2 4 | b5 3 1 b7 | G F Db B | 3        | no      | o-0-1-4 |      |
+| 3 | 6-5-8-7         | 2 1 4 3 | 1 b5 3 b7 | Db G F B | 5        | yes     | 1-0-3-2 |      |
+
+** Db9 — Ninth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 9
+:NAME: Ninth
+:SYMBOL: Db9
+:FORMULA: 1-3-5-b7-9
+:NOTES: Db F Ab B Eb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 4-1-4-1         | 2 1 3 1 | b7 9 1 3  | B Eb Db F | 1        | yes     | 3-0-3-0 |      |
+| 2 | 6-3-6-7         | 2 1 3 4 | 1 3 9 b7  | Db F Eb B | 3        | yes     | 3-0-3-4 |      |
+| 3 | 6-9-8-11        | 1 3 2 4 | 1 b7 3 9  | Db B F Eb | 6        | yes     | 0-3-2-5 |      |
+
+** Db7#9 — Seventh, Sharp Ninth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 7#9
+:NAME: Seventh, Sharp Ninth
+:SYMBOL: Db7#9
+:FORMULA: 1-3-5-b7-#9
+:NOTES: Db F Ab B E
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 4-3-4-0         | 2 1 3 o | b7 3 1 #9 | B F Db E | 1        | no      | 1-0-1-o |      |
+| 2 | 4-2-4-1         | 3 2 4 1 | b7 #9 1 3 | B E Db F | 1        | yes     | 3-1-3-0 |      |
+| 3 | 6-9-8-0         | 1 4 3 o | 1 b7 3 #9 | Db B F E | 6        | no      | 0-3-2-o |      |
+
+** Db7b9 — Seventh, Flat Ninth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 7b9
+:NAME: Seventh, Flat Ninth
+:SYMBOL: Db7b9
+:FORMULA: 1-3-5-b7-b9
+:NOTES: Db F Ab B D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 4-0-4-1         | 3 o 4 1 | b7 b9 1 3 | B D Db F | 1        | no      | 3-o-3-0 |      |
+| 2 | 6-3-5-7         | 3 1 2 4 | 1 3 b9 b7 | Db F D B | 3        | yes     | 3-0-2-4 |      |
+| 3 | 6-9-8-10        | 1 3 2 4 | 1 b7 3 b9 | Db B F D | 6        | yes     | 0-3-2-4 |      |
+
+** Db11 — Eleventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 11
+:NAME: Eleventh
+:SYMBOL: Db11
+:FORMULA: 1-3-5-b7-9-11
+:NOTES: Db F Ab B Eb Gb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 4-3-4-2         | 3 2 4 1 | b7 3 1 11 | B F Db Gb | 1        | yes     | 2-1-2-0 |      |
+| 2 | 4-4-4-1         | 2 3 4 1 | b7 11 1 3 | B Gb Db F | 1        | yes     | 3-3-3-0 |      |
+| 3 | 6-4-8-7         | 2 1 4 3 | 1 11 3 b7 | Db Gb F B | 4        | yes     | 2-0-4-3 |      |
+
+Note: The 3rd is sometimes omitted from an eleventh chord.
+
+** Db13 — Thirteenth
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: 13
+:NAME: Thirteenth
+:SYMBOL: Db13
+:FORMULA: 1-3-5-b7-9-11-13
+:NOTES: Db F Ab B Eb Gb Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 4-3-4-6         | 2 1 3 4 | b7 3 1 13 | B F Db Bb | 3        | yes     | 1-0-1-3 |      |
+| 2 | 6-9-8-6         | 1 4 3 1 | 1 b7 3 13 | Db B F Bb | 6        | yes     | 0-3-2-0 |      |
+| 3 | 10-9-13-9       | 2 1 4 1 | 3 b7 13 1 | F B Bb Db | 9        | yes     | 1-0-4-0 |      |
+
+Note: The 11th is sometimes omitted from a thirteenth chord.
+
+** Db°7 — Diminished Seventh
+:PROPERTIES:
+:ROOT: Db
+:QUALITY: dim7
+:NAME: Diminished Seventh
+:SYMBOL: Db°7
+:FORMULA: 1-b3-b5-bb7
+:NOTES: Db E G Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals   | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-------------+-----------+----------+---------+---------+------|
+| 1 | 3-5-4-0         | 1 3 2 o | bb7 b5 1 b3 | Bb G Db E | 1        | no      | 0-2-1-o |      |
+| 2 | 0-2-4-6         | o 1 2 4 | b5 b3 1 bb7 | G E Db Bb | 2        | no      | o-0-2-4 |      |
+| 3 | 6-5-7-6         | 2 1 4 3 | 1 b5 b3 bb7 | Db G E Bb | 5        | yes     | 1-0-2-1 |      |
+
+* Key of D
+:PROPERTIES:
+:ROOT: D
+:ROOT_SEMITONE: 2
+:BOOK_PAGES: 23-29
+:END:
+
+** D — Major
+:PROPERTIES:
+:ROOT: D
+:QUALITY: major
+:NAME: Major
+:SYMBOL: D
+:FORMULA: 1-3-5
+:NOTES: D F# A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name                                              |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+---------------------------------------------------|
+| 1 | 2-0-0-2         | 1 o o 2 | 5 1 5 3   | A D A F# | 1        | no      | 0-o-o-0 |                                                   |
+| 2 | 2-4-5-5         | 1 3 4 4 | 5 3 1 5   | A F# D A | 1        | yes     | 0-2-3-3 |                                                   |
+| 3 | 7-7-9-10        | 1 1 3 4 | 1 5 3 1   | D A F# D | 7        | yes     | 0-0-2-3 |                                                   |
+| 4 | 14-12-9-10      | 4 3 1 2 | 5 1 3 1   | A D F# D | 9        | yes     | 5-3-0-1 | Chop chord (Monroe G chop shape, not in the book) |
+
+** Dm — Minor
+:PROPERTIES:
+:ROOT: D
+:QUALITY: minor
+:NAME: Minor
+:SYMBOL: Dm
+:FORMULA: 1-b3-5
+:NOTES: D F A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-0-0-1         | 2 o o 1 | 5 1 5 b3  | A D A F | 1        | no      | 1-o-o-0 |      |
+| 2 | 2-3-5-5         | 1 2 4 4 | 5 b3 1 5  | A F D A | 1        | yes     | 0-1-3-3 |      |
+| 3 | 7-7-8-10        | 1 1 2 4 | 1 5 b3 1  | D A F D | 7        | yes     | 0-0-1-3 |      |
+
+** D+ — Augmented
+:PROPERTIES:
+:ROOT: D
+:QUALITY: aug
+:NAME: Augmented
+:SYMBOL: D+
+:FORMULA: 1-3-#5
+:NOTES: D F# A#
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 3-0-1-2         | 3 o 1 2 | #5 1 #5 3 | A# D A# F# | 1        | no      | 2-o-0-1 |      |
+| 2 | 3-4-5-6         | 1 2 3 4 | #5 3 1 #5 | A# F# D A# | 3        | yes     | 0-1-2-3 |      |
+| 3 | 7-8-9-10        | 1 2 3 4 | 1 #5 3 1  | D A# F# D  | 7        | yes     | 0-1-2-3 |      |
+
+** D° — Diminished
+:PROPERTIES:
+:ROOT: D
+:QUALITY: dim
+:NAME: Diminished
+:SYMBOL: D°
+:FORMULA: 1-b3-b5
+:NOTES: D F Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+----------+----------+---------+---------+------|
+| 1 | 1-3-5-1         | 1 2 4 1 | b5 b3 1 b3 | Ab F D F | 1        | yes     | 0-2-4-0 |      |
+| 2 | 7-3-5-4         | 4 1 3 2 | 1 b3 1 b5  | D F D Ab | 3        | yes     | 4-0-2-1 |      |
+| 3 | 7-6-8-10        | 2 1 3 4 | 1 b5 b3 1  | D Ab F D | 6        | yes     | 1-0-2-4 |      |
+
+** D5 — Fifth (Power Chord)
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 5
+:NAME: Fifth (Power Chord)
+:SYMBOL: D5
+:FORMULA: 1-5
+:NOTES: D A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-0-0-5         | 1 o o 4 | 5 1 5 5   | A D A A | 1        | no      | 0-o-o-3 |      |
+| 2 | 7-7-5-5         | 3 4 1 1 | 1 5 1 5   | D A D A | 5        | yes     | 2-2-0-0 |      |
+| 3 | 7-7-12-10       | 1 1 4 3 | 1 5 5 1   | D A A D | 7        | yes     | 0-0-5-3 |      |
+
+** Dadd9 — Added Ninth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: add9
+:NAME: Added Ninth
+:SYMBOL: Dadd9
+:FORMULA: 1-3-5-9
+:NOTES: D F# A E
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 2-4-5-0         | 1 3 4 o | 5 3 1 9   | A F# D E | 1        | no      | 0-2-3-o |      |
+| 2 | 2-2-5-2         | 1 1 4 1 | 5 9 1 3   | A E D F# | 1        | yes     | 0-0-3-0 |      |
+| 3 | 7-7-9-0         | 1 2 4 o | 1 5 3 9   | D A F# E | 7        | no      | 0-0-2-o |      |
+
+** Dm(add9) — Minor Added Ninth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: m(add9)
+:NAME: Minor Added Ninth
+:SYMBOL: Dm(add9)
+:FORMULA: 1-b3-5-9
+:NOTES: D F A E
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-3-5-0         | 1 2 4 o | 5 b3 1 9  | A F D E | 1        | no      | 0-1-3-o |      |
+| 2 | 7-3-7-5         | 3 1 4 2 | 1 b3 9 5  | D F E A | 3        | yes     | 4-0-4-2 |      |
+| 3 | 7-7-8-0         | 1 2 3 o | 1 5 b3 9  | D A F E | 7        | no      | 0-0-1-o |      |
+
+** Dsus4 — Suspended Fourth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: sus4
+:NAME: Suspended Fourth
+:SYMBOL: Dsus4
+:FORMULA: 1-4-5
+:NOTES: D G A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-0-0-3         | 1 o o 3 | 5 1 5 4   | A D A G | 1        | no      | 0-o-o-1 |      |
+| 2 | 0-5-5-5         | o 1 1 1 | 4 4 1 5   | G G D A | 1        | no      | o-0-0-0 |      |
+| 3 | 7-7-10-10       | 1 1 4 4 | 1 5 4 1   | D A G D | 7        | yes     | 0-0-3-3 |      |
+
+** Dsus2 — Suspended Second
+:PROPERTIES:
+:ROOT: D
+:QUALITY: sus2
+:NAME: Suspended Second
+:SYMBOL: Dsus2
+:FORMULA: 1-2-5
+:NOTES: D E A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-0-0-0         | 1 o o o | 5 1 5 2   | A D A E | 1        | no      | 0-o-o-o |      |
+| 2 | 2-2-5-5         | 1 1 4 4 | 5 2 1 5   | A E D A | 1        | yes     | 0-0-3-3 |      |
+| 3 | 7-7-7-10        | 1 1 1 4 | 1 5 2 1   | D A E D | 7        | yes     | 0-0-0-3 |      |
+
+** D6 — Sixth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 6
+:NAME: Sixth
+:SYMBOL: D6
+:FORMULA: 1-3-5-6
+:NOTES: D F# A B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 2-0-2-2         | 1 o 2 3 | 5 1 6 3   | A D B F# | 1        | no      | 0-o-0-0 |      |
+| 2 | 4-4-5-5         | 1 1 2 3 | 6 3 1 5   | B F# D A | 1        | yes     | 0-0-1-1 |      |
+| 3 | 7-7-9-7         | 1 1 3 1 | 1 5 3 6   | D A F# B | 7        | yes     | 0-0-2-0 |      |
+
+** Dm6 — Minor Sixth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: m6
+:NAME: Minor Sixth
+:SYMBOL: Dm6
+:FORMULA: 1-b3-5-6
+:NOTES: D F A B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-0-2-1         | 2 o 3 1 | 5 1 6 b3  | A D B F | 1        | no      | 1-o-1-0 |      |
+| 2 | 4-3-5-5         | 2 1 3 4 | 6 b3 1 5  | B F D A | 1        | yes     | 1-0-2-2 |      |
+| 3 | 7-7-8-7         | 1 1 2 1 | 1 5 b3 6  | D A F B | 7        | yes     | 0-0-1-0 |      |
+
+** Dmaj7 — Major Seventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: maj7
+:NAME: Major Seventh
+:SYMBOL: Dmaj7
+:FORMULA: 1-3-5-7
+:NOTES: D F# A C#
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 2-0-4-2         | 1 o 4 2 | 5 1 7 3   | A D C# F# | 1        | no      | 0-o-2-0 |      |
+| 2 | 6-4-5-5         | 4 1 2 3 | 7 3 1 5   | C# F# D A | 4        | yes     | 2-0-1-1 |      |
+| 3 | 7-7-9-9         | 1 1 3 4 | 1 5 3 7   | D A F# C# | 7        | yes     | 0-0-2-2 |      |
+
+** Dmaj9 — Major Ninth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: maj9
+:NAME: Major Ninth
+:SYMBOL: Dmaj9
+:FORMULA: 1-3-5-7-9
+:NOTES: D F# A C# E
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 6-2-5-2         | 4 1 3 1 | 7 9 1 3   | C# E D F# | 2        | yes     | 4-0-3-0 |      |
+| 2 | 6-4-5-0         | 3 1 2 o | 7 3 1 9   | C# F# D E | 4        | no      | 2-0-1-o |      |
+| 3 | 7-4-7-9         | 2 1 3 4 | 1 3 9 7   | D F# E C# | 4        | yes     | 3-0-3-5 |      |
+
+** Dm7 — Minor Seventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: m7
+:NAME: Minor Seventh
+:SYMBOL: Dm7
+:FORMULA: 1-b3-5-b7
+:NOTES: D F A C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-0-3-1         | 2 o 3 1 | 5 1 b7 b3 | A D C F | 1        | no      | 1-o-2-0 |      |
+| 2 | 5-3-5-5         | 2 1 3 4 | b7 b3 1 5 | C F D A | 1        | yes     | 2-0-2-2 |      |
+| 3 | 7-7-8-8         | 1 1 2 3 | 1 5 b3 b7 | D A F C | 7        | yes     | 0-0-1-1 |      |
+
+** Dm(maj7) — Minor, Major Seventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: m(maj7)
+:NAME: Minor, Major Seventh
+:SYMBOL: Dm(maj7)
+:FORMULA: 1-b3-5-7
+:NOTES: D F A C#
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 2-0-4-1         | 2 o 4 1 | 5 1 7 b3  | A D C# F | 1        | no      | 1-o-3-0 |      |
+| 2 | 6-3-5-5         | 4 1 2 3 | 7 b3 1 5  | C# F D A | 3        | yes     | 3-0-2-2 |      |
+| 3 | 7-7-8-9         | 1 1 2 3 | 1 5 b3 7  | D A F C# | 7        | yes     | 0-0-1-2 |      |
+
+** Dm7b5 — Minor Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: m7b5
+:NAME: Minor Seventh, Flat Fifth
+:SYMBOL: Dm7b5
+:FORMULA: 1-b3-b5-b7
+:NOTES: D F Ab C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+----------+----------+---------+---------+------|
+| 1 | 1-0-3-1         | 1 o 4 2 | b5 1 b7 b3 | Ab D C F | 1        | no      | 0-o-2-0 |      |
+| 2 | 5-3-5-4         | 3 1 4 2 | b7 b3 1 b5 | C F D Ab | 1        | yes     | 2-0-2-1 |      |
+| 3 | 7-6-8-8         | 2 1 3 4 | 1 b5 b3 b7 | D Ab F C | 6        | yes     | 1-0-2-2 |      |
+
+** Dm9 — Minor Ninth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: m9
+:NAME: Minor Ninth
+:SYMBOL: Dm9
+:FORMULA: 1-b3-5-b7-9
+:NOTES: D F A C E
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 5-3-5-0         | 3 1 4 o | b7 b3 1 9 | C F D E | 1        | no      | 2-0-2-o |      |
+| 2 | 7-3-3-0         | 4 1 1 o | 1 b3 b7 9 | D F C E | 3        | no      | 4-0-0-o |      |
+| 3 | 9-10-8-10       | 2 3 1 4 | 9 b7 b3 1 | E C F D | 8        | yes     | 1-2-0-2 |      |
+
+** Dm11 — Minor Eleventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: m11
+:NAME: Minor Eleventh
+:SYMBOL: Dm11
+:FORMULA: 1-b3-5-b7-9-11
+:NOTES: D F A C E G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+---------+----------+---------+---------+------|
+| 1 | 0-0-3-1         | o o 3 1 | 11 1 b7 b3 | G D C F | 1        | no      | o-o-2-0 |      |
+| 2 | 5-3-5-3         | 3 1 4 1 | b7 b3 1 11 | C F D G | 1        | yes     | 2-0-2-0 |      |
+| 3 | 7-5-8-8         | 2 1 4 4 | 1 11 b3 b7 | D G F C | 5        | yes     | 2-0-3-3 |      |
+
+** D7 — Seventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 7
+:NAME: Seventh
+:SYMBOL: D7
+:FORMULA: 1-3-5-b7
+:NOTES: D F# A C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 2-0-3-2         | 1 o 3 2 | 5 1 b7 3  | A D C F# | 1        | no      | 0-o-1-0 |      |
+| 2 | 5-4-5-5         | 2 1 3 4 | b7 3 1 5  | C F# D A | 1        | yes     | 1-0-1-1 |      |
+| 3 | 7-7-9-8         | 1 1 3 2 | 1 5 3 b7  | D A F# C | 7        | yes     | 0-0-2-1 |      |
+
+** D7sus4 — Seventh, Suspended Fourth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 7sus4
+:NAME: Seventh, Suspended Fourth
+:SYMBOL: D7sus4
+:FORMULA: 1-4-5-b7
+:NOTES: D G A C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes   | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+---------+----------+---------+---------+------|
+| 1 | 2-0-3-3         | 1 o 3 4 | 5 1 b7 4  | A D C G | 1        | no      | 0-o-1-1 |      |
+| 2 | 5-5-5-5         | 1 1 1 1 | b7 4 1 5  | C G D A | 1        | yes     | 0-0-0-0 |      |
+| 3 | 7-7-10-8        | 1 1 4 2 | 1 5 4 b7  | D A G C | 7        | yes     | 0-0-3-1 |      |
+
+** D+7 — Augmented Seventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: +7
+:NAME: Augmented Seventh
+:SYMBOL: D+7
+:FORMULA: 1-3-#5-b7
+:NOTES: D F# A# C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 3-0-3-2         | 2 o 3 1 | #5 1 b7 3 | A# D C F# | 1        | no      | 1-o-1-0 |      |
+| 2 | 5-4-5-6         | 2 1 3 4 | b7 3 1 #5 | C F# D A# | 4        | yes     | 1-0-1-2 |      |
+| 3 | 7-8-9-8         | 1 2 4 3 | 1 #5 3 b7 | D A# F# C | 7        | yes     | 0-1-2-1 |      |
+
+** D7b5 — Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 7b5
+:NAME: Seventh, Flat Fifth
+:SYMBOL: D7b5
+:FORMULA: 1-3-b5-b7
+:NOTES: D F# Ab C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 1-0-3-2         | 1 o 3 2 | b5 1 b7 3 | Ab D C F# | 1        | no      | 0-o-2-1 |      |
+| 2 | 5-4-5-4         | 2 1 3 1 | b7 3 1 b5 | C F# D Ab | 1        | yes     | 1-0-1-0 |      |
+| 3 | 7-6-9-8         | 2 1 4 3 | 1 b5 3 b7 | D Ab F# C | 6        | yes     | 1-0-3-2 |      |
+
+** D9 — Ninth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 9
+:NAME: Ninth
+:SYMBOL: D9
+:FORMULA: 1-3-5-b7-9
+:NOTES: D F# A C E
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 5-4-5-0         | 2 1 3 o | b7 3 1 9  | C F# D E | 1        | no      | 1-0-1-o |      |
+| 2 | 7-4-7-8         | 2 1 3 4 | 1 3 9 b7  | D F# E C | 4        | yes     | 3-0-3-4 |      |
+| 3 | 7-10-9-0        | 1 4 3 o | 1 b7 3 9  | D C F# E | 7        | no      | 0-3-2-o |      |
+
+** D7#9 — Seventh, Sharp Ninth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 7#9
+:NAME: Seventh, Sharp Ninth
+:SYMBOL: D7#9
+:FORMULA: 1-3-5-b7-#9
+:NOTES: D F# A C F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 5-3-5-2         | 3 2 4 1 | b7 #9 1 3 | C F D F# | 1        | yes     | 3-1-3-0 |      |
+| 2 | 11-0-8-8        | 3 o 1 1 | 3 1 #9 b7 | F# D F C | 8        | no      | 3-o-0-0 |      |
+| 3 | 11-10-8-10      | 4 2 1 3 | 3 b7 #9 1 | F# C F D | 8        | yes     | 3-2-0-2 |      |
+
+** D7b9 — Seventh, Flat Ninth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 7b9
+:NAME: Seventh, Flat Ninth
+:SYMBOL: D7b9
+:FORMULA: 1-3-5-b7-b9
+:NOTES: D F# A C Eb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 5-0-6-2         | 3 o 4 1 | b7 1 b9 3 | C D Eb F# | 2        | no      | 3-o-4-0 |      |
+| 2 | 7-4-6-8         | 3 1 2 4 | 1 3 b9 b7 | D F# Eb C | 4        | yes     | 3-0-2-4 |      |
+| 3 | 7-10-9-11       | 1 3 2 4 | 1 b7 3 b9 | D C F# Eb | 7        | yes     | 0-3-2-4 |      |
+
+** D11 — Eleventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 11
+:NAME: Eleventh
+:SYMBOL: D11
+:FORMULA: 1-3-5-b7-9-11
+:NOTES: D F# A C E G
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 0-0-3-2         | o o 3 2 | 11 1 b7 3 | G D C F# | 1        | no      | o-o-1-0 |      |
+| 2 | 5-4-5-3         | 3 2 4 1 | b7 3 1 11 | C F# D G | 1        | yes     | 2-1-2-0 |      |
+| 3 | 7-5-9-8         | 2 1 4 3 | 1 11 3 b7 | D G F# C | 5        | yes     | 2-0-4-3 |      |
+
+Note: The 3rd is sometimes omitted from an eleventh chord.
+
+** D13 — Thirteenth
+:PROPERTIES:
+:ROOT: D
+:QUALITY: 13
+:NAME: Thirteenth
+:SYMBOL: D13
+:FORMULA: 1-3-5-b7-9-11-13
+:NOTES: D F# A C E G B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 5-0-2-2         | 3 o 1 1 | b7 1 13 3 | C D B F# | 1        | no      | 3-o-0-0 |      |
+| 2 | 5-4-5-7         | 2 1 3 4 | b7 3 1 13 | C F# D B | 4        | yes     | 1-0-1-3 |      |
+| 3 | 5-0-9-7         | 1 o 4 2 | b7 1 3 13 | C D F# B | 5        | no      | 0-o-4-2 |      |
+
+Note: The 11th is sometimes omitted from a thirteenth chord.
+
+** D°7 — Diminished Seventh
+:PROPERTIES:
+:ROOT: D
+:QUALITY: dim7
+:NAME: Diminished Seventh
+:SYMBOL: D°7
+:FORMULA: 1-b3-b5-bb7
+:NOTES: D F Ab B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals   | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-------------+----------+----------+---------+---------+------|
+| 1 | 1-0-2-1         | 1 o 3 2 | b5 1 bb7 b3 | Ab D B F | 1        | no      | 0-o-1-0 |      |
+| 2 | 4-3-5-4         | 2 1 4 3 | bb7 b3 1 b5 | B F D Ab | 1        | yes     | 1-0-2-1 |      |
+| 3 | 10-0-11-7       | 3 o 4 1 | b3 1 b5 bb7 | F D Ab B | 7        | no      | 3-o-4-0 |      |
+
+* Key of E♭ (Eb)
+:PROPERTIES:
+:ROOT: Eb
+:ROOT_SEMITONE: 3
+:BOOK_PAGES: 30-36
+:END:
+
+** Eb — Major
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: major
+:NAME: Major
+:SYMBOL: Eb
+:FORMULA: 1-3-5
+:NOTES: Eb G Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name                                              |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+---------------------------------------------------|
+| 1 | 0-1-1-3         | o 1 1 3 | 3 1 5 3   | G Eb Bb G  | 1        | no      | o-0-0-2 |                                                   |
+| 2 | 3-5-6-6         | 1 3 4 4 | 5 3 1 5   | Bb G Eb Bb | 3        | yes     | 0-2-3-3 |                                                   |
+| 3 | 8-8-10-11       | 1 1 3 4 | 1 5 3 1   | Eb Bb G Eb | 8        | yes     | 0-0-2-3 |                                                   |
+| 4 | 15-13-10-11     | 4 3 1 2 | 5 1 3 1   | Bb Eb G Eb | 10       | yes     | 5-3-0-1 | Chop chord (Monroe G chop shape, not in the book) |
+
+** Ebm — Minor
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: minor
+:NAME: Minor
+:SYMBOL: Ebm
+:FORMULA: 1-b3-5
+:NOTES: Eb Gb Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 3-1-1-2         | 3 1 1 2 | 5 1 5 b3  | Bb Eb Bb Gb | 1        | yes     | 2-0-0-1 |      |
+| 2 | 3-4-6-6         | 1 2 4 4 | 5 b3 1 5  | Bb Gb Eb Bb | 3        | yes     | 0-1-3-3 |      |
+| 3 | 8-8-9-11        | 1 1 2 4 | 1 5 b3 1  | Eb Bb Gb Eb | 8        | yes     | 0-0-1-3 |      |
+
+** Eb+ — Augmented
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: aug
+:NAME: Augmented
+:SYMBOL: Eb+
+:FORMULA: 1-3-#5
+:NOTES: Eb G B
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 0-1-2-3         | o 1 2 3 | 3 1 #5 3  | G Eb B G  | 1        | no      | o-0-1-2 |      |
+| 2 | 4-1-2-3         | 4 1 2 3 | #5 1 #5 3 | B Eb B G  | 1        | yes     | 3-0-1-2 |      |
+| 3 | 8-9-10-11       | 1 2 3 4 | 1 #5 3 1  | Eb B G Eb | 8        | yes     | 0-1-2-3 |      |
+
+** Eb° — Diminished
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: dim
+:NAME: Diminished
+:SYMBOL: Eb°
+:FORMULA: 1-b3-b5
+:NOTES: Eb Gb A
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+------------+----------+---------+---------+------|
+| 1 | 2-1-0-2         | 2 1 o 3 | b5 1 b5 b3 | A Eb A Gb  | 1        | no      | 1-0-o-1 |      |
+| 2 | 8-4-0-5         | 4 1 o 2 | 1 b3 b5 b5 | Eb Gb A A  | 4        | no      | 4-0-o-1 |      |
+| 3 | 8-7-9-11        | 2 1 3 4 | 1 b5 b3 1  | Eb A Gb Eb | 7        | yes     | 1-0-2-4 |      |
+
+** Eb5 — Fifth (Power Chord)
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 5
+:NAME: Fifth (Power Chord)
+:SYMBOL: Eb5
+:FORMULA: 1-5
+:NOTES: Eb Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 3-1-1-x         | 3 1 1 x | 5 1 5 x   | Bb Eb Bb x  | 1        | no      | 2-0-0-x |      |
+| 2 | 8-8-6-6         | 3 4 1 1 | 1 5 1 5   | Eb Bb Eb Bb | 6        | yes     | 2-2-0-0 |      |
+| 3 | 8-8-13-11       | 1 1 4 3 | 1 5 5 1   | Eb Bb Bb Eb | 8        | yes     | 0-0-5-3 |      |
+
+** Ebadd9 — Added Ninth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: add9
+:NAME: Added Ninth
+:SYMBOL: Ebadd9
+:FORMULA: 1-3-5-9
+:NOTES: Eb G Bb F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 0-1-1-1         | o 1 1 1 | 3 1 5 9   | G Eb Bb F | 1        | no      | o-0-0-0 |      |
+| 2 | 3-3-6-3         | 1 1 4 1 | 5 9 1 3   | Bb F Eb G | 3        | yes     | 0-0-3-0 |      |
+| 3 | 0-8-8-11        | o 1 1 4 | 3 5 9 1   | G Bb F Eb | 8        | no      | o-0-0-3 |      |
+
+** Ebm(add9) — Minor Added Ninth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: m(add9)
+:NAME: Minor Added Ninth
+:SYMBOL: Ebm(add9)
+:FORMULA: 1-b3-5-9
+:NOTES: Eb Gb Bb F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 3-4-6-1         | 2 3 4 1 | 5 b3 1 9  | Bb Gb Eb F | 1        | yes     | 2-3-5-0 |      |
+| 2 | 8-4-8-6         | 3 1 4 2 | 1 b3 9 5  | Eb Gb F Bb | 4        | yes     | 4-0-4-2 |      |
+| 3 | 11-8-8-11       | 3 1 1 4 | b3 5 9 1  | Gb Bb F Eb | 8        | yes     | 3-0-0-3 |      |
+
+** Ebsus4 — Suspended Fourth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: sus4
+:NAME: Suspended Fourth
+:SYMBOL: Ebsus4
+:FORMULA: 1-4-5
+:NOTES: Eb Ab Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 3-1-1-4         | 3 1 1 4 | 5 1 5 4   | Bb Eb Bb Ab | 1        | yes     | 2-0-0-3 |      |
+| 2 | 3-6-6-6         | 1 3 3 3 | 5 4 1 5   | Bb Ab Eb Bb | 3        | yes     | 0-3-3-3 |      |
+| 3 | 8-8-11-11       | 1 1 4 4 | 1 5 4 1   | Eb Bb Ab Eb | 8        | yes     | 0-0-3-3 |      |
+
+** Ebsus2 — Suspended Second
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: sus2
+:NAME: Suspended Second
+:SYMBOL: Ebsus2
+:FORMULA: 1-2-5
+:NOTES: Eb F Bb
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 3-1-1-1         | 3 1 1 1 | 5 1 5 2   | Bb Eb Bb F | 1        | yes     | 2-0-0-0 |      |
+| 2 | 3-3-6-6         | 1 1 4 4 | 5 2 1 5   | Bb F Eb Bb | 3        | yes     | 0-0-3-3 |      |
+| 3 | 8-8-8-11        | 1 1 1 4 | 1 5 2 1   | Eb Bb F Eb | 8        | yes     | 0-0-0-3 |      |
+
+** Eb6 — Sixth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 6
+:NAME: Sixth
+:SYMBOL: Eb6
+:FORMULA: 1-3-5-6
+:NOTES: Eb G Bb C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 0-1-3-6         | o 1 2 4 | 3 1 6 5   | G Eb C Bb | 1        | no      | o-0-2-5 |      |
+| 2 | 0-8-6-8         | o 3 1 4 | 3 5 1 6   | G Bb Eb C | 6        | no      | o-2-0-2 |      |
+| 3 | 8-8-10-8        | 1 1 3 1 | 1 5 3 6   | Eb Bb G C | 8        | yes     | 0-0-2-0 |      |
+
+** Ebm6 — Minor Sixth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: m6
+:NAME: Minor Sixth
+:SYMBOL: Ebm6
+:FORMULA: 1-b3-5-6
+:NOTES: Eb Gb Bb C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 3-1-3-2         | 3 1 4 2 | 5 1 6 b3  | Bb Eb C Gb | 1        | yes     | 2-0-2-1 |      |
+| 2 | 5-4-6-6         | 2 1 3 4 | 6 b3 1 5  | C Gb Eb Bb | 4        | yes     | 1-0-2-2 |      |
+| 3 | 8-8-9-8         | 1 1 2 1 | 1 5 b3 6  | Eb Bb Gb C | 8        | yes     | 0-0-1-0 |      |
+
+** Ebmaj7 — Major Seventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: maj7
+:NAME: Major Seventh
+:SYMBOL: Ebmaj7
+:FORMULA: 1-3-5-7
+:NOTES: Eb G Bb D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 0-1-5-6         | o 1 3 4 | 3 1 7 5   | G Eb D Bb | 1        | no      | o-0-4-5 |      |
+| 2 | 3-0-6-3         | 1 o 4 2 | 5 7 1 3   | Bb D Eb G | 3        | no      | 0-o-3-0 |      |
+| 3 | 8-8-10-10       | 1 1 3 4 | 1 5 3 7   | Eb Bb G D | 8        | yes     | 0-0-2-2 |      |
+
+** Ebmaj9 — Major Ninth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: maj9
+:NAME: Major Ninth
+:SYMBOL: Ebmaj9
+:FORMULA: 1-3-5-7-9
+:NOTES: Eb G Bb D F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes    | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+----------+----------+---------+---------+------|
+| 1 | 0-1-5-1         | o 1 4 1 | 3 1 7 9   | G Eb D F | 1        | no      | o-0-4-0 |      |
+| 2 | 7-3-6-3         | 4 1 3 1 | 7 9 1 3   | D F Eb G | 3        | yes     | 4-0-3-0 |      |
+| 3 | 8-5-8-10        | 2 1 3 4 | 1 3 9 7   | Eb G F D | 5        | yes     | 3-0-3-5 |      |
+
+** Ebm7 — Minor Seventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: m7
+:NAME: Minor Seventh
+:SYMBOL: Ebm7
+:FORMULA: 1-b3-5-b7
+:NOTES: Eb Gb Bb Db
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 3-1-4-2         | 3 1 4 2 | 5 1 b7 b3 | Bb Eb Db Gb | 1        | yes     | 2-0-3-1 |      |
+| 2 | 6-4-6-6         | 2 1 3 4 | b7 b3 1 5 | Db Gb Eb Bb | 4        | yes     | 2-0-2-2 |      |
+| 3 | 8-8-9-9         | 1 1 2 3 | 1 5 b3 b7 | Eb Bb Gb Db | 8        | yes     | 0-0-1-1 |      |
+
+** Ebm(maj7) — Minor, Major Seventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: m(maj7)
+:NAME: Minor, Major Seventh
+:SYMBOL: Ebm(maj7)
+:FORMULA: 1-b3-5-7
+:NOTES: Eb Gb Bb D
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 3-0-6-2         | 2 o 4 1 | 5 7 1 b3  | Bb D Eb Gb | 2        | no      | 1-o-4-0 |      |
+| 2 | 7-4-6-6         | 4 1 2 3 | 7 b3 1 5  | D Gb Eb Bb | 4        | yes     | 3-0-2-2 |      |
+| 3 | 8-8-9-10        | 1 1 2 3 | 1 5 b3 7  | Eb Bb Gb D | 8        | yes     | 0-0-1-2 |      |
+
+** Ebm7b5 — Minor Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: m7b5
+:NAME: Minor Seventh, Flat Fifth
+:SYMBOL: Ebm7b5
+:FORMULA: 1-b3-b5-b7
+:NOTES: Eb Gb A Db
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+------------+----------+---------+---------+------|
+| 1 | 2-1-4-2         | 2 1 4 3 | b5 1 b7 b3 | A Eb Db Gb | 1        | yes     | 1-0-3-1 |      |
+| 2 | 6-4-6-5         | 3 1 4 2 | b7 b3 1 b5 | Db Gb Eb A | 4        | yes     | 2-0-2-1 |      |
+| 3 | 8-7-9-9         | 2 1 3 4 | 1 b5 b3 b7 | Eb A Gb Db | 7        | yes     | 1-0-2-2 |      |
+
+** Ebm9 — Minor Ninth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: m9
+:NAME: Minor Ninth
+:SYMBOL: Ebm9
+:FORMULA: 1-b3-5-b7-9
+:NOTES: Eb Gb Bb Db F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 6-4-6-1         | 3 2 4 1 | b7 b3 1 9 | Db Gb Eb F | 1        | yes     | 5-3-5-0 |      |
+| 2 | 8-4-8-9         | 2 1 3 4 | 1 b3 9 b7 | Eb Gb F Db | 4        | yes     | 4-0-4-5 |      |
+| 3 | 10-11-9-11      | 2 3 1 4 | 9 b7 b3 1 | F Db Gb Eb | 9        | yes     | 1-2-0-2 |      |
+
+** Ebm11 — Minor Eleventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: m11
+:NAME: Minor Eleventh
+:SYMBOL: Ebm11
+:FORMULA: 1-b3-5-b7-9-11
+:NOTES: Eb Gb Bb Db F Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals  | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+------------+-------------+----------+---------+---------+------|
+| 1 | 1-1-4-2         | 1 1 4 2 | 11 1 b7 b3 | Ab Eb Db Gb | 1        | yes     | 0-0-3-1 |      |
+| 2 | 6-4-6-4         | 3 1 4 1 | b7 b3 1 11 | Db Gb Eb Ab | 4        | yes     | 2-0-2-0 |      |
+| 3 | 8-6-9-9         | 2 1 4 4 | 1 11 b3 b7 | Eb Ab Gb Db | 6        | yes     | 2-0-3-3 |      |
+
+** Eb7 — Seventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 7
+:NAME: Seventh
+:SYMBOL: Eb7
+:FORMULA: 1-3-5-b7
+:NOTES: Eb G Bb Db
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 0-1-4-6         | o 1 3 4 | 3 1 b7 5  | G Eb Db Bb | 1        | no      | o-0-3-5 |      |
+| 2 | 6-5-6-6         | 2 1 3 4 | b7 3 1 5  | Db G Eb Bb | 5        | yes     | 1-0-1-1 |      |
+| 3 | 8-8-10-9        | 1 1 3 2 | 1 5 3 b7  | Eb Bb G Db | 8        | yes     | 0-0-2-1 |      |
+
+** Eb7sus4 — Seventh, Suspended Fourth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 7sus4
+:NAME: Seventh, Suspended Fourth
+:SYMBOL: Eb7sus4
+:FORMULA: 1-4-5-b7
+:NOTES: Eb Ab Bb Db
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes       | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-------------+----------+---------+---------+------|
+| 1 | 3-1-4-4         | 2 1 4 4 | 5 1 b7 4  | Bb Eb Db Ab | 1        | yes     | 2-0-3-3 |      |
+| 2 | 6-6-6-6         | 1 1 1 1 | b7 4 1 5  | Db Ab Eb Bb | 6        | yes     | 0-0-0-0 |      |
+| 3 | 8-8-11-9        | 1 1 4 2 | 1 5 4 b7  | Eb Bb Ab Db | 8        | yes     | 0-0-3-1 |      |
+
+** Eb+7 — Augmented Seventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: +7
+:NAME: Augmented Seventh
+:SYMBOL: Eb+7
+:FORMULA: 1-3-#5-b7
+:NOTES: Eb G B Db
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 4-1-4-3         | 3 1 4 2 | #5 1 b7 3 | B Eb Db G | 1        | yes     | 3-0-3-2 |      |
+| 2 | 0-9-6-9         | o 3 1 4 | 3 #5 1 b7 | G B Eb Db | 6        | no      | o-3-0-3 |      |
+| 3 | 8-9-10-9        | 1 2 4 3 | 1 #5 3 b7 | Eb B G Db | 8        | yes     | 0-1-2-1 |      |
+
+** Eb7b5 — Seventh, Flat Fifth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 7b5
+:NAME: Seventh, Flat Fifth
+:SYMBOL: Eb7b5
+:FORMULA: 1-3-b5-b7
+:NOTES: Eb G A Db
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 0-1-4-5         | o 1 3 4 | 3 1 b7 b5 | G Eb Db A | 1        | no      | o-0-3-4 |      |
+| 2 | 6-5-6-5         | 2 1 3 1 | b7 3 1 b5 | Db G Eb A | 5        | yes     | 1-0-1-0 |      |
+| 3 | 8-7-10-9        | 2 1 4 3 | 1 b5 3 b7 | Eb A G Db | 7        | yes     | 1-0-3-2 |      |
+
+** Eb9 — Ninth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 9
+:NAME: Ninth
+:SYMBOL: Eb9
+:FORMULA: 1-3-5-b7-9
+:NOTES: Eb G Bb Db F
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 0-1-4-1         | o 1 4 1 | 3 1 b7 9  | G Eb Db F | 1        | no      | o-0-3-0 |      |
+| 2 | 8-5-8-9         | 2 1 3 4 | 1 3 9 b7  | Eb G F Db | 5        | yes     | 3-0-3-4 |      |
+| 3 | 10-11-10-11     | 1 3 2 4 | 9 b7 3 1  | F Db G Eb | 10       | yes     | 0-1-0-1 |      |
+
+** Eb7#9 — Seventh, Sharp Ninth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 7#9
+:NAME: Seventh, Sharp Ninth
+:SYMBOL: Eb7#9
+:FORMULA: 1-3-5-b7-#9
+:NOTES: Eb G Bb Db F#
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 0-1-4-2         | o 1 4 2 | 3 1 b7 #9 | G Eb Db F# | 1        | no      | o-0-3-1 |      |
+| 2 | 6-4-6-3         | 3 2 4 1 | b7 #9 1 3 | Db F# Eb G | 3        | yes     | 3-1-3-0 |      |
+| 3 | 8-5-9-9         | 2 1 3 4 | 1 3 #9 b7 | Eb G F# Db | 5        | yes     | 3-0-4-4 |      |
+
+** Eb7b9 — Seventh, Flat Ninth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 7b9
+:NAME: Seventh, Flat Ninth
+:SYMBOL: Eb7b9
+:FORMULA: 1-3-5-b7-b9
+:NOTES: Eb G Bb Db E
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 0-1-4-0         | o 1 4 o | 3 1 b7 b9 | G Eb Db E | 1        | no      | o-0-3-o |      |
+| 2 | 8-5-4-0         | 4 2 1 o | 1 3 b7 b9 | Eb G Db E | 4        | no      | 4-1-0-o |      |
+| 3 | 8-11-10-12      | 1 3 2 4 | 1 b7 3 b9 | Eb Db G E | 8        | yes     | 0-3-2-4 |      |
+
+** Eb11 — Eleventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 11
+:NAME: Eleventh
+:SYMBOL: Eb11
+:FORMULA: 1-3-5-b7-9-11
+:NOTES: Eb G Bb Db F Ab
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes      | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+------------+----------+---------+---------+------|
+| 1 | 0-1-4-4         | o 1 4 4 | 3 1 b7 11 | G Eb Db Ab | 1        | no      | o-0-3-3 |      |
+| 2 | 6-6-6-3         | 2 3 4 1 | b7 11 1 3 | Db Ab Eb G | 3        | yes     | 3-3-3-0 |      |
+| 3 | 8-6-10-9        | 2 1 4 3 | 1 11 3 b7 | Eb Ab G Db | 6        | yes     | 2-0-4-3 |      |
+
+Note: The 3rd is sometimes omitted from an eleventh chord.
+
+** Eb13 — Thirteenth
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: 13
+:NAME: Thirteenth
+:SYMBOL: Eb13
+:FORMULA: 1-3-5-b7-9-11-13
+:NOTES: Eb G Bb Db F Ab C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-----------+-----------+----------+---------+---------+------|
+| 1 | 6-5-6-8         | 2 1 3 4 | b7 3 1 13 | Db G Eb C | 5        | yes     | 1-0-1-3 |      |
+| 2 | 6-10-10-11      | 1 3 3 4 | b7 13 3 1 | Db C G Eb | 6        | yes     | 0-4-4-5 |      |
+| 3 | 8-10-10-9       | 1 3 4 2 | 1 13 3 b7 | Eb C G Db | 8        | yes     | 0-2-2-1 |      |
+
+Note: The 11th is sometimes omitted from a thirteenth chord.
+
+** Eb°7 — Diminished Seventh
+:PROPERTIES:
+:ROOT: Eb
+:QUALITY: dim7
+:NAME: Diminished Seventh
+:SYMBOL: Eb°7
+:FORMULA: 1-b3-b5-bb7
+:NOTES: Eb Gb A C
+:END:
+
+| # | Frets (G D A E) | Fingers | Intervals   | Notes     | Position | Movable | Shape   | Name |
+|---+-----------------+---------+-------------+-----------+----------+---------+---------+------|
+| 1 | 2-1-3-2         | 2 1 4 3 | b5 1 bb7 b3 | A Eb C Gb | 1        | yes     | 1-0-2-1 |      |
+| 2 | 5-4-6-5         | 2 1 4 3 | bb7 b3 1 b5 | C Gb Eb A | 4        | yes     | 1-0-2-1 |      |
+| 3 | 8-4-0-8         | 3 1 o 4 | 1 b3 b5 bb7 | Eb Gb A C | 4        | no      | 4-0-o-4 |      |
+

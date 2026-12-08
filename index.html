@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mandolin chords</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Mandolin chords</h1>
+      <p>Chord patterns for GDAE · build your own song sheets</p>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <a href="#chords" data-view="chords">Chords</a>
+      <a href="#songs" data-view="songs">Songs <span class="count" id="song-count"></span></a>
+    </nav>
+  </header>
+
+  <main id="main"></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="chord-patterns.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
