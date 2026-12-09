@@ -1,0 +1,189 @@
+#+TITLE: Mandolin chord patterns
+#+OPTIONS: toc:2 ^:nil
+
+A web app for mandolin chords (GDAE). Pick a key and a chord type and see
+every pattern, where the chord tones are on the fretboard, and the chord in
+standard notation and tab. Build song sheets from the chords you pick.
+
+* Status
+
+| Version | What                                                    | State          |
+|---------+---------------------------------------------------------+----------------|
+| v1      | Static app (=index.html=, =app.js=), songs in the browser | Works today    |
+| v2      | Clojure + Datomic + htmx, songs saved on the server     | Being built    |
+
+[[file:PROJECT.org][PROJECT.org]] holds the requirements for both, the v2 architecture and
+the decisions made so far. Until the v2 code is in place, every v2 =make=
+target stops with "v2 is not implemented yet".
+
+* Quick start
+
+** v1 (today)
+Open =index.html= in a browser. Nothing to install, no server needed. Or
+serve it with the JDK's built-in web server:
+
+#+begin_src sh
+make v1          # http://localhost:8000/
+#+end_src
+
+** v2
+Needs a JDK (21 or later), the Clojure CLI and GNU Make.
+
+#+begin_src sh
+make             # list all targets
+make run         # start on http://localhost:3000 (in-memory database)
+#+end_src
+
+Sign in with any email address. *No email is sent when running locally*: the
+sign-in email, including its link, is printed to the console. Copy the link
+into the browser.
+
+#+begin_example
+===== EMAIL ========================================
+To:      you@example.com
+Subject: Sign in to Mandolin chords
+
+Open this link to sign in (valid for 15 minutes):
+http://localhost:3000/login/3q2-…
+===== END EMAIL ====================================
+#+end_example
+
+* Features
+
+- *Chords*: 28 chord qualities in all 12 keys, named with sharps or flats.
+  Each chord shows its formula and notes, every pattern as a diagram (click to
+  hear it), and a fretboard (frets 1–15) with all chord tones. Point at a
+  pattern to highlight it on the fretboard.
+- *Notation*: any pattern in standard notation and mandolin tab, with tone or
+  interval labels, and its ABC (copy or download).
+- *Songs*: songs have a key and sections (Intro, Verse, Chorus, Break, …). A
+  section can change key. Add, move, duplicate and replace chords, step
+  through patterns, see a section's chords on the fretboard, transpose, play
+  through, and see the whole song in notation and ABC (with a =K:= change
+  wherever a section changes key).
+- *Export / import* songs as JSON.
+- Works on phones.
+
+New in v2:
+- Sign in with an email link; your songs follow you to every browser.
+- Undo and redo every change, and browse or restore a song's history.
+- Share a song read-only with a link.
+- Transpose straight to a key.
+- Import the JSON exported from v1 to bring your songs over.
+
+* Working with make
+
+=make= with no target lists everything. The common ones:
+
+** Run locally
+| Target        | Does                                                         |
+|---------------+--------------------------------------------------------------|
+| =make run=    | Start in the foreground; emails are printed in the terminal  |
+| =make start=  | Start in the background, wait until healthy                  |
+| =make stop=   | Stop the background app                                      |
+| =make restart= | Stop, then start                                            |
+| =make status= | Is the app (and the local transactor) running?               |
+| =make logs=   | Follow =.run/app.log=                                        |
+| =make emails= | Show the emails printed so far (sign-in links)               |
+| =make repl=   | REPL with the dev system (=(go)=, =(reset)=)                 |
+
+Settings go on the command line or in an untracked =local.env=:
+
+| Variable       | Default         | Meaning                                       |
+|----------------+-----------------+-----------------------------------------------|
+| =PORT=         | =3000=          | HTTP port                                     |
+| =DB=           | =mem=           | =mem=: in-memory, gone on stop; =dev=: local transactor, kept in =.data/= |
+| =DATOMIC_HOME= | =~/opt/datomic-pro= | Datomic Pro install, only for =DB=dev=    |
+| =V1_PORT=      | =8000=          | Port for =make v1=                            |
+
+To keep data between restarts:
+
+#+begin_src sh
+make datomic-start      # local Datomic Pro transactor, storage in .data/
+make start DB=dev
+#+end_src
+
+** Test
+| Target            | Does                                                      |
+|-------------------+-----------------------------------------------------------|
+| =make test=       | Unit and property tests (=TRIALS=200= per property)       |
+| =make test-props= | Property tests only, with 2000 trials                      |
+| =make test-seed SEED=… NS=…= | Re-run a failing property with its seed        |
+| =make ui-install= | Download the Playwright browsers (once)                    |
+| =make ui-test=    | Browser tests (Chromium and WebKit) against a fresh server |
+| =make lint=       | clj-kondo, formatting and the functional-core purity check |
+| =make fmt=        | Format the code                                            |
+| =make check=      | Everything CI runs                                         |
+
+Tests always use an in-memory database and a mailbox in memory; they never
+send email.
+
+** Data and build
+| Target               | Does                                                  |
+|----------------------+-------------------------------------------------------|
+| =make transcription= | Regenerate =data/CHORD-PATTERNS.org=                   |
+| =make chord-data=    | Regenerate =resources/chord-patterns.edn=              |
+| =make uberjar=       | Build =target/mandolin.jar=                            |
+| =make clean=         | Remove build output and =.run/= (keeps =.data/=)        |
+| =make v1-data=       | v1: regenerate data with the old Python and Node tools |
+
+** Deploy
+Production is one VPS running the app and a Datomic Pro transactor under
+systemd, behind Caddy for HTTPS. Put the connection details in an untracked
+=deploy.env=:
+
+#+begin_src makefile
+DEPLOY_HOST = mandolin.example.org
+DEPLOY_USER = mandolin
+DEPLOY_DIR  = /opt/mandolin
+#+end_src
+
+| Target                       | Does                                                  |
+|------------------------------+-------------------------------------------------------|
+| =make datomic-install=       | One-off: install Datomic, systemd units, Caddy config (=DATOMIC_ZIP=…=) |
+| =make deploy=                | Test, build, upload, restart, health check; rolls back on failure |
+| =make rollback=              | Go back to the previous release                       |
+| =make backup=                | Back up the database and copy it to =backups/=         |
+| =make restore BACKUP=…=      | Restore a backup (asks first)                          |
+| =make vps-status= / =vps-logs= | Service status / follow the logs                    |
+
+Only production (=MANDOLIN_ENV=prod=) sends real email, over SMTP configured
+on the server.
+
+* How the code is organised (v2)
+
+The code follows /functional core, imperative shell/:
+
+- =src/mandolin/core/= :: pure functions: music theory, chord patterns, song
+  edits, undo, ABC, import, and all HTML/SVG (Hiccup). No I/O, clock or
+  randomness; ids and timestamps come in as arguments. Most of the code and
+  almost all tests live here.
+- =src/mandolin/shell/= :: HTTP, sessions, Datomic, email, the clock, ids,
+  file upload/download. Thin: load, call the core, store, respond.
+
+The browser gets server-rendered HTML made interactive with htmx. The only
+other scripts are small ones for sound, notation rendering and dialogs.
+
+See PROJECT.org for the full layout, schema and test plan.
+
+* Files (today)
+
+- =index.html=, =app.js=, =style.css= :: the v1 app.
+- =chord-patterns.js= :: v1 chord data, generated from
+  =data/CHORD-PATTERNS.org=.
+- =data/CHORD-PATTERNS.org= :: 340 chord patterns (keys C, D♭, D, E♭; 28
+  qualities × 3 from a mandolin chord book, plus the classic four-finger chop
+  chord) with frets, fingers, intervals, notes, position and movable shape.
+  Other keys are made by sliding the movable shapes.
+- =data/CHORD.org= :: the 28 chord qualities with abbreviations and formulas.
+- =tools/transcription.py= :: the hand transcription of the book diagrams;
+  computes and checks every fret and writes =data/CHORD-PATTERNS.org=. To be
+  ported to Clojure.
+- =tools/build-chord-patterns.js= :: turns =data/CHORD-PATTERNS.org= into
+  =chord-patterns.js=. To be replaced by =make chord-data=.
+- =vendor/abcjs-basic.js= :: abcjs built from the =tablature-string-positions=
+  branch of https://github.com/jherrlin/abcjs. It adds =!Ns!= string
+  decorations (1 = E … 4 = G), so the tab shows the exact pattern, plus
+  =%%minfret=. MIT, see =vendor/LICENSE.md=.
+- =Makefile= :: the frontend for everything above.
+- =PROJECT.org= :: requirements and decisions.

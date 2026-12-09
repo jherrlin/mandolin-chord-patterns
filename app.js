@@ -1145,14 +1145,7 @@
   window.addEventListener('storage', (e) => {
     if (e.key !== STORE_KEY) return;
     Object.assign(state, load());
-    // Name every chord root to fit the key of its section.
-  function respell(song) {
-    for (const s of song.sections) {
-      const key = sectionKey(song, s);
-      for (const c of s.chords) c.root = rootInKey(c.root, key);
-    }
-  }
-  state.songs.forEach(normalizeSong);
+    state.songs.forEach(normalizeSong);
     render();
   });
   if (state.songs.length) save(); // persist any migrated songs

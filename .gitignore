@@ -1,0 +1,13 @@
+# local runs (make start / datomic-start)
+.run/
+.data/
+# build
+target/
+.cpcache/
+.clj-kondo/.cache/
+.lsp/
+# settings and secrets, never committed
+local.env
+deploy.env
+# production backups copied by make backup
+backups/

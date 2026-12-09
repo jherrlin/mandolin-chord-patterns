@@ -1,0 +1,989 @@
+#+TITLE: Mandolin Chord Patterns — Project Requirements
+#+STARTUP: overview
+#+OPTIONS: toc:2 ^:nil
+
+* Overview
+
+A web app for mandolin players (standard GDAE tuning). The user picks a key
+and a chord type and sees every playable pattern for it, where the chord tones
+lie on the fretboard, and the chord in standard notation and tablature. Chosen
+patterns are collected into song sheets organised in sections.
+
+** Status and direction
+
+- *v1 (current, in this repo):* a static single-page app (=index.html=,
+  =app.js=, =style.css=, =chord-patterns.js=). Songs live in the browser's
+  =localStorage=. It is the *reference implementation*: the functional
+  requirements below were derived from it.
+- *v2 (target):* a server-rendered Clojure application backed by Datomic, so
+  a user's songs persist across browsers and devices. HTML is produced on the
+  server and made interactive with htmx; client JavaScript is kept to a
+  minimum. The code follows *functional core, imperative shell*, is covered by
+  property-based tests, and has automated UI tests.
+
+Requirement IDs are stable handles for discussion. Requirements marked
+=[v2]= are new or changed for v2; unmarked ones carry over from v1 unchanged.
+
+* Goals and scope
+
+- G1 :: Show every chord pattern for 28 chord qualities in all 12 keys.
+- G2 :: Explain each chord: formula, note names, fingering, intervals, and
+  position of all chord tones on the neck.
+- G3 :: Let the user hear any pattern.
+- G4 :: Let the user build, edit, transpose, play and export song sheets.
+- G5 :: Render any pattern or whole song as standard notation + mandolin tab
+  and as ABC text.
+- G6 [v2] :: A user's songs and settings persist on the server and are
+  available from any browser after signing in.
+- G7 [v2] :: As much as possible is server-rendered, cacheable HTML; the
+  browser needs as little JavaScript as possible.
+- G8 [v2] :: The domain logic is a pure, property-tested functional core.
+- G9 [v2] :: A user can share a song read-only through a link.
+- G10 [v2] :: Every song edit can be undone (and redone), using Datomic's
+  history.
+- G11 [v2] :: Everything except the few browser scripts is Clojure: app,
+  build, data tools and tests.
+
+Out of scope: other tunings or instruments, user-defined chord shapes,
+rhythm/strumming patterns, lyrics alignment, real-time collaborative editing,
+editing songs together with other users (sharing is read-only).
+
+* Architecture [v2]
+
+** ARCH-1 Technology
+| Concern             | Choice                                                  |
+|---------------------+---------------------------------------------------------|
+| Language            | Clojure (JVM), =deps.edn= + =tools.build=                |
+| Database            | Datomic Pro, peer API (=datomic.api=): =datomic:mem://= locally and in tests, =datomic:dev://= with a local transactor (DEV-4, DEP-*) |
+| HTTP                | Ring + Jetty, routing with Reitit                       |
+| HTML                | Hiccup (server-side), including all SVG                 |
+| Interactivity       | htmx (vendored, no CDN)                                 |
+| Notation rendering  | abcjs (vendored fork, see ARCH-6), loaded on demand     |
+| State / lifecycle   | Integrant (or similar) for system components            |
+| Unit/property tests | =clojure.test= + =test.check=                            |
+| UI tests            | Playwright (Java) driven from Clojure, headless         |
+| Data validation     | Malli schemas, shared by core, shell and generators     |
+| Email (magic links) | SMTP in production only; printed to the console locally (DEV-2) |
+| Build and deploy    | GNU Make wrapping =clojure= / =tools.build= (DEP-*)     |
+
+** ARCH-2 Functional core, imperative shell
+The system is split into two layers with a one-way dependency: the shell
+calls the core; the core never calls the shell.
+
+*** Functional core (=src/mandolin/core/...=)
+Pure functions over plain Clojure data. No I/O, no clock, no randomness, no
+Datomic connection, no Ring requests. Everything that can be expressed as
+"value in, value out" lives here:
+
+- =theory= :: pitch classes, interval semitones, note spelling (THY-*), keys
+  and key signatures, enharmonic preferences.
+- =voicings= :: pattern derivation for any key (PAT-*), sliding, dedup,
+  ordering, movability.
+- =song= :: song operations as pure functions =song → song= (add, move,
+  duplicate, remove, replace chord, step pattern, add/rename/move/delete
+  section, set keys, transpose, respell, normalise/migrate). Ids and
+  timestamps are *arguments*, never generated inside.
+- =tx= :: translate a song value or a song *diff* into Datomic transaction
+  data (=song → tx-data=, =pulled entity → song=). Pure data in, pure data out.
+- =abc= :: ABC generation for chords and songs (NOT-2 … NOT-7).
+- =import= :: parsing and validation of import JSON (IO-2, IO-3) into
+  song values, returning ={:songs [...] :rejected [...]}=.
+- =view= :: Hiccup for every page, fragment, chord diagram, fretboard and
+  section neck. Views take already-loaded data and return Hiccup; they never
+  query.
+- =commands= :: =(decide state command) → {:song new-song :effects [...]}=:
+  given the current song and a command map (from a form post), return the new
+  value and a description of effects (e.g. =[:toast "Added G to Verse"]=).
+- =undo= :: given the song's command log and the song values before and
+  after a command (all loaded by the shell), decide what undo/redo restores
+  and return the new song value (UNDO-*).
+- =auth= :: pure rules for magic-link tokens and share links: validity given
+  =now=, expiry, already-used, revoked (ACC-*, SHR-*). Token *creation* and
+  *consumption* happen in the shell.
+
+*** Imperative shell (=src/mandolin/shell/...=)
+Thin code that does I/O and anything non-idempotent, then delegates to the core:
+
+- HTTP server, routing, middleware, sessions, CSRF.
+- Authentication and the current user.
+- Datomic connection, schema install, queries/pulls, =transact=.
+- Clock (=now=) and id generation (=random-uuid=), passed into core functions.
+- Secure random tokens (magic links, share links) and hashing them.
+- Sending email, through a =Mailer= chosen by environment (DEV-2). The core
+  only describes an email as data (={:to … :subject … :body …}=).
+- Reading past database values (=d/as-of=, =d/history=) for undo.
+- Reading uploaded files and writing download responses.
+- Logging, configuration, system start/stop.
+
+A shell handler has the shape:
+#+begin_src clojure
+(defn handle-command [{:keys [db-conn user params]}]
+  (let [db      (d/db db-conn)                       ; I/O
+        song    (q/load-song db user (:song-id params)) ; I/O
+        cmd     (core.commands/parse params)          ; pure
+        ctx     {:now (java.util.Date.) :new-id (random-uuid)} ; non-idempotent
+        result  (core.commands/decide song cmd ctx)   ; pure
+        tx      (core.tx/diff->tx song (:song result))] ; pure
+    @(d/transact db-conn tx)                          ; I/O
+    (resp/html (core.view/song-editor (:song result) (:effects result))))) ; pure render
+#+end_src
+
+- ARCH-2.1 :: Core namespaces must not require =datomic.*=, =ring.*=,
+  =java.io.*= or call =random-uuid=, =System/currentTimeMillis= or
+  =java.util.Date.=. Enforced by a test that scans the core's =ns= forms and
+  source (or a clj-kondo config).
+- ARCH-2.2 :: Target: ≥ 80 % of non-test lines live in the core.
+
+** ARCH-3 Server-rendered UI with htmx
+- ARCH-3.1 :: Every page works as plain HTML: links and forms with real
+  =href= / =action=. htmx (=hx-get=, =hx-post=, =hx-target=, =hx-swap=,
+  =hx-push-url=) progressively enhances them to swap fragments instead of
+  reloading the page.
+- ARCH-3.2 :: View state lives in the URL: key, accidentals, chord group,
+  labels and fretboard toggle are query parameters
+  (e.g. =/chords?key=G&acc=flat&group=triads&labels=intervals&fb=1=). The
+  URL is bookmarkable and shareable.
+- ARCH-3.3 :: Chords-view responses are a pure function of the URL. They are
+  served with =Cache-Control: public, max-age=…= and a strong =ETag=; they may
+  be pre-rendered to static files at build time.
+- ARCH-3.4 :: Song edits are =POST= commands that return the re-rendered
+  song editor (or the affected section) as an htmx fragment, plus an
+  out-of-band toast (=hx-swap-oob=).
+- ARCH-3.5 :: Dialogs (notation, replace chord) are fetched as fragments
+  and rendered into a =<dialog>=.
+- ARCH-3.6 :: Without JavaScript the app degrades to full-page navigation and
+  everything except sound and rendered notation still works.
+
+** ARCH-4 Client JavaScript budget
+Only what cannot be done on the server or in CSS is allowed, as small,
+separate, framework-free files:
+
+| File               | Purpose                                        | Budget |
+|--------------------+------------------------------------------------+--------|
+| =htmx.min.js=      | Vendored htmx                                  | —      |
+| =audio.js=         | Web Audio strum (AUD-*), reads =data-frets=    | ≤ 80 lines |
+| =notation.js=      | Lazy-load abcjs and render a =<pre>= of ABC    | ≤ 60 lines |
+| =dialog.js=        | =showModal= / close for htmx-loaded dialogs    | ≤ 30 lines |
+| =abcjs-basic.js=   | Vendored fork, loaded only when needed         | —      |
+
+- ARCH-4.1 :: Fretboard highlighting (CHV-8, SFB-2) is done in CSS
+  (=:has()=, =:hover=, =:focus-within=) on server-rendered SVG, not in JS.
+- ARCH-4.2 :: Copy-to-clipboard may use a few lines of JS; download is a
+  server endpoint with =Content-Disposition: attachment= (no JS).
+- ARCH-4.3 :: No client-side templating, state or routing. No npm build.
+
+** ARCH-5 Reference data
+- ARCH-5.1 :: Chord qualities and source patterns (DATA-*) are static,
+  read-only data shipped as =resources/chord-patterns.edn=, loaded once into
+  memory at start-up. They are *not* stored in Datomic; songs store copies of
+  the chosen pattern (frets, fingers, intervals), as in v1.
+- ARCH-5.2 :: =resources/chord-patterns.edn= is generated from
+  =data/CHORD-PATTERNS.org= by a Clojure tool (replaces
+  =tools/build-chord-patterns.js=): =make chord-data=.
+- ARCH-5.3 :: =tools/transcription.py= is ported to Clojure
+  (=dev/mandolin/tools/transcription.clj=). The port must produce the same
+  =data/CHORD-PATTERNS.org= byte for byte before the Python and Node tools
+  are deleted. The fret computation and checks reuse the core =theory=
+  namespace.
+- ARCH-5.4 :: Node and Python are not needed to build, test, run or deploy.
+
+** ARCH-6 Vendored libraries
+- abcjs: build of the =tablature-string-positions= branch of
+  =jherrlin/abcjs= (adds =!Ns!= string decorations and =%%minfret=). MIT.
+- htmx: pinned version, vendored. BSD-2.
+- No assets from CDNs at runtime.
+
+* Chord data requirements
+
+** DATA-1 Chord qualities
+The app supports exactly these 28 qualities (id → symbol suffix, formula):
+
+| ID      | Name                      | Symbol (C) | Formula          |
+|---------+---------------------------+------------+------------------|
+| major   | Major                     | C          | 1-3-5            |
+| minor   | Minor                     | Cm         | 1-b3-5           |
+| aug     | Augmented                 | C+         | 1-3-#5           |
+| dim     | Diminished                | C°         | 1-b3-b5          |
+| 5       | Fifth (Power Chord)       | C5         | 1-5              |
+| add9    | Added Ninth               | Cadd9      | 1-3-5-9          |
+| m(add9) | Minor Added Ninth         | Cm(add9)   | 1-b3-5-9         |
+| sus4    | Suspended Fourth          | Csus4      | 1-4-5            |
+| sus2    | Suspended Second          | Csus2      | 1-2-5            |
+| 6       | Sixth                     | C6         | 1-3-5-6          |
+| m6      | Minor Sixth               | Cm6        | 1-b3-5-6         |
+| maj7    | Major Seventh             | Cmaj7      | 1-3-5-7          |
+| maj9    | Major Ninth               | Cmaj9      | 1-3-5-7-9        |
+| m7      | Minor Seventh             | Cm7        | 1-b3-5-b7        |
+| m(maj7) | Minor, Major Seventh      | Cm(maj7)   | 1-b3-5-7         |
+| m7b5    | Minor Seventh, Flat Fifth | Cm7b5      | 1-b3-b5-b7       |
+| m9      | Minor Ninth               | Cm9        | 1-b3-5-b7-9      |
+| m11     | Minor Eleventh            | Cm11       | 1-b3-5-b7-9-11   |
+| 7       | Seventh                   | C7         | 1-3-5-b7         |
+| 7sus4   | Seventh, Suspended Fourth | C7sus4     | 1-4-5-b7         |
+| +7      | Augmented Seventh         | C+7        | 1-3-#5-b7        |
+| 7b5     | Seventh, Flat Fifth       | C7b5       | 1-3-b5-b7        |
+| 9       | Ninth                     | C9         | 1-3-5-b7-9       |
+| 7#9     | Seventh, Sharp Ninth      | C7#9       | 1-3-5-b7-#9      |
+| 7b9     | Seventh, Flat Ninth       | C7b9       | 1-3-5-b7-b9      |
+| 11      | Eleventh                  | C11        | 1-3-5-b7-9-11    |
+| 13      | Thirteenth                | C13        | 1-3-5-b7-9-11-13 |
+| dim7    | Diminished Seventh        | C°7        | 1-b3-b5-bb7      |
+
+Eleventh and Thirteenth carry a footnote shown on their card (3rd / 11th
+sometimes omitted).
+
+** DATA-2 Source patterns
+- Source keys are C, D♭, D and E♭ (book pages 10–36).
+- Each quality has three book patterns per source key, low to high on the neck.
+- One extra pattern, the four-finger bluegrass "chop chord" (Monroe G chop
+  shape), is added as a fourth major pattern in every source key. Added
+  patterns are marked by a non-empty =Name=.
+- Total: 28 × 3 × 4 + 4 = 340 patterns.
+
+** DATA-3 Pattern fields
+Every pattern stores, per string ordered G D A E (low → high):
+- frets (absolute; =0= open, =x= / =nil= muted),
+- fingers (=1–4=, =o= open, =x= muted; the same finger on several strings at
+  one fret is a barre),
+- intervals relative to the root,
+- notes (spelled for the key),
+- position (top fret of the diagram, =1= = nut),
+- movable (=yes= iff no open strings),
+- shape (frets relative to the lowest fretted note),
+- name (empty for book patterns).
+
+** DATA-4 Data pipeline
+1. [v2] The Clojure transcription tool (ARCH-5.3) holds the hand
+   transcription. It computes every fret from root + interval, validates it
+   against the diagram window and finger order, exits with an error list on
+   any inconsistency, and writes =data/CHORD-PATTERNS.org=
+   (=make transcription=).
+2. [v2] A Clojure build task parses the Org file into
+   =resources/chord-patterns.edn= and fails if any quality is missing for any
+   source key or if the data does not match its Malli schema.
+3. =data/CHORD.org= documents the quality table from the book (reference only).
+
+* Persistence and accounts [v2]
+
+** ACC — Accounts
+- ACC-1 :: A user signs in to see and edit their songs from any browser.
+- ACC-2 :: The Chords view is public and needs no sign-in.
+- ACC-3 :: Signing in uses an email magic link (no passwords stored):
+  1. The user enters an email address. The response is the same whether or
+     not an account exists ("Check your email").
+  2. The shell creates a random 256-bit token, stores only its SHA-256 hash
+     with an expiry (15 min), and emails the link =/login/<token>=.
+  3. Opening the link (a =GET= shows a "Sign in" button; the =POST= signs
+     in, so mail scanners that prefetch links do not use the token) creates
+     the account on first use and starts a session.
+  4. A token works once; using it marks it used. Expired or used tokens show
+     "This link has expired — send a new one".
+  5. Sign-in emails are rate limited per address and per IP.
+- ACC-3.1 :: The core decides whether a token is valid
+  (=(token-status token-entity now) → :ok | :expired | :used=); the shell
+  generates, stores, emails and consumes it.
+- ACC-3.2 :: Email is only sent in production. Locally it is printed to the
+  console, and in tests it goes to an in-memory mailbox the UI tests read the
+  link from (DEV-2).
+- ACC-4 :: Sessions are server-side, in an =HttpOnly=, =Secure=,
+  =SameSite=Lax= cookie. Every state-changing request is a =POST= with a
+  CSRF token.
+- ACC-5 :: A user can only read and change their own songs; every query is
+  scoped by the current user, and a request for someone else's song returns 404.
+- ACC-6 :: A user can sign out on the current device and delete their account
+  (all their data is retracted/excised).
+
+** DB — Datomic schema
+#+begin_src clojure
+;; user
+:user/id          uuid    unique identity
+:user/email       string  unique identity (lower-cased)
+:user/created     instant
+:user/settings    ref     component → settings
+
+;; settings (defaults for new song key and the Chords view)
+:settings/key          string   ; e.g. "G"
+:settings/accidentals  keyword  ; :sharp | :flat
+:settings/group        keyword
+:settings/labels       keyword  ; :intervals | :notes
+:settings/fretboard?   boolean
+:settings/abc-labels   keyword  ; :notes | :intervals | :off
+
+;; song
+:song/id        uuid    unique identity
+:song/owner     ref     → user
+:song/title     string
+:song/notes     string
+:song/key       string  ; one of the 28 song keys (THY-4)
+:song/created   instant
+:song/updated   instant
+:song/add-to    ref     → section
+:song/sections  ref     many, component
+:song/version   long    ; optimistic concurrency (DB-3)
+:song/deleted   instant ; soft delete, so deleting can be undone (UNDO-5)
+:song/share     ref     component → share (SHR-*)
+
+;; share link
+:share/token-hash  string  unique identity
+:share/created     instant
+:share/revoked     instant
+
+;; magic-link login token
+:login/token-hash  string  unique identity
+:login/email       string
+:login/expires     instant
+:login/used        instant
+
+;; transaction metadata (on every song command's transaction, UNDO-*)
+:tx/user        ref     → user
+:tx/song        ref     → song
+:tx/command     keyword ; e.g. :chord/add, :section/move, :song/transpose
+:tx/summary     string  ; "Added G to Verse", shown in undo toasts / history
+:tx/undoes      ref     → the transaction this one undoes
+:tx/redoes      ref     → the undo transaction this one reverses
+
+;; section
+:section/id       uuid  unique identity
+:section/name     string
+:section/key      string  ; absent = song key
+:section/position long
+:section/chords   ref  many, component
+
+;; chord (a copy of the chosen pattern)
+:chord/id         uuid  unique identity
+:chord/root       string
+:chord/quality    string
+:chord/frets      tuple [long long long long]  ; -1 = muted (Datomic has no nil)
+:chord/fingers    tuple [string string string string]
+:chord/intervals  tuple [string string string string]
+:chord/label      string
+:chord/position   long
+#+end_src
+
+- DB-1 :: Ordering of sections and chords is an explicit =position=
+  attribute; the core renumbers positions after every reorder.
+- DB-2 :: The core produces the minimal tx-data for a song change by diffing
+  the old and new song values (adds, retracts, changed attributes, retracted
+  components).
+- DB-3 :: Each song command includes the =:song/version= it was based on and
+  is transacted with =[:db/cas song-eid :song/version old new]=. On conflict
+  the server responds 409 with the fresh editor fragment and a toast
+  ("This song was changed elsewhere — reloaded").
+- DB-4 :: Datomic history is kept and is the basis for undo/redo and song
+  history (UNDO-*). Excision is used only to delete an account (ACC-6).
+- DB-5 :: Schema is installed idempotently at start-up.
+
+** UNDO — Undo, redo and history
+- UNDO-1 :: Every song command is one Datomic transaction annotated with
+  =:tx/user=, =:tx/song=, =:tx/command= and =:tx/summary=.
+- UNDO-2 :: *Undo* restores the song to its value just before the latest
+  not-yet-undone command: the shell loads the song as of the transaction
+  before that command (=d/as-of=) and the current song; the core diffs them
+  into tx-data (=diff->tx current previous=), which is transacted with
+  =:tx/undoes= pointing at the undone transaction. Undo is itself a
+  transaction, so nothing is ever lost.
+- UNDO-3 :: *Redo* reverses the latest undo, as long as no new command has
+  been made since (a new command clears the redo stack, as in editors).
+- UNDO-4 :: Undo goes back through all of a song's commands; there is no
+  fixed limit. Undo/redo use the same optimistic check as commands (DB-3).
+- UNDO-5 :: Deleting a song sets =:song/deleted=; the toast offers "Undo".
+  Deleted songs are listed under "Recently deleted" for 30 days, then
+  retracted.
+- UNDO-6 :: UI: Undo / Redo buttons in the song editor (disabled when there
+  is nothing to undo/redo), with the command summary as title
+  ("Undo: Added G to Verse"); every command toast has an "Undo" button;
+  =Ctrl/Cmd+Z= and =Ctrl/Cmd+Shift+Z= via =hx-trigger= key filters.
+- UNDO-7 :: Song history: a list of the song's commands with time and
+  summary; opening one shows the song as it was then (read-only), with
+  "Restore this version", which is one new transaction (undoable).
+- UNDO-8 :: Undo is per song, not per browser: undoing in browser A can undo
+  a command made in browser B by the same user.
+
+** SHR — Read-only sharing
+- SHR-1 :: The owner can create a share link for a song:
+  =/s/<token>= with a random 256-bit token; only its hash is stored.
+- SHR-2 :: Anyone with the link sees the song without signing in: title,
+  key, notes, sections, chord diagrams, summary, play, section fretboards,
+  notation dialog and ABC download. No editing controls, no labels of
+  the owner's other songs, no owner email.
+- SHR-3 :: The shared page always shows the current version of the song.
+- SHR-4 :: The owner can revoke the link (then =/s/<token>= returns 404) and
+  create a new one. A deleted song's link returns 404.
+- SHR-5 :: A signed-in viewer can "Copy to my songs" (an import of the
+  shared song, IO-3 rules).
+- SHR-6 :: Shared pages send =X-Robots-Tag: noindex= and
+  =Referrer-Policy: no-referrer=, and are cacheable only privately.
+
+** DEP — Hosting and deployment
+- DEP-1 :: Production runs on one VPS: the Datomic Pro transactor and the
+  app (a Datomic peer) on the same machine, with Datomic's storage on the
+  local disk (dev/H2 storage by default; PostgreSQL on the same VPS if needed
+  later).
+- DEP-2 :: Both run as systemd services (=datomic-transactor.service=,
+  =mandolin.service=) as unprivileged users; Datomic listens on localhost only.
+- DEP-3 :: A reverse proxy (Caddy or nginx) terminates TLS (Let's Encrypt)
+  and forwards to the app; required for =Secure= cookies.
+- DEP-4 :: The GNU =Makefile= (see MAKE-*) is the single entry point for
+  deployment:
+
+  | Target                   | Does                                                  |
+  |--------------------------+-------------------------------------------------------|
+  | =make datomic-install=   | one-off: install Datomic Pro, systemd units, Caddy (runs =deploy/install.sh=) |
+  | =make deploy=            | test, build, copy jar, activate, migrate schema, restart, check health (=deploy/activate.sh=) |
+  | =make rollback=          | switch to the previous jar (=deploy/rollback.sh=)      |
+  | =make backup=            | run the backup service and copy backups to =backups/=  |
+  | =make restore BACKUP=…=  | restore a backup, after typing "yes" (=deploy/restore.sh=) |
+  | =make vps-status=        | systemd status and =/health= on the VPS               |
+  | =make vps-logs=          | follow the app's journal on the VPS                   |
+
+  The VPS host, user and paths come from variables (=DEPLOY_HOST=,
+  =DEPLOY_USER=, =DEPLOY_DIR=, =BACKUP_DIR=) on the command line or in an
+  untracked =deploy.env=; no secrets in the repo. SMTP credentials live only
+  in the server's environment file for =mandolin.service=.
+- DEP-5 :: Deploys keep the last 3 jars; =deploy= fails and leaves the old
+  version running if the health check fails.
+- DEP-6 :: Backups run nightly (systemd timer) and are kept for 30 days
+  off the VPS. A restore is tested at least once before go-live.
+
+* Local development [v2]
+
+** DEV — Running locally
+- DEV-1 :: The environment is set by =MANDOLIN_ENV=: =dev= (default, local
+  runs), =test= (automated tests) or =prod= (the VPS). Everything that
+  differs between environments is chosen from it at start-up, in the shell.
+- DEV-2 :: *No email is sent when running locally.* The shell picks a
+  =Mailer= from =MANDOLIN_ENV=:
+
+  | Env    | Mailer   | Behaviour                                               |
+  |--------+----------+---------------------------------------------------------|
+  | =dev=  | console  | prints the whole email to stdout (below)                |
+  | =test= | memory   | stores emails in an atom; tests read links from it      |
+  | =prod= | SMTP     | sends via SMTP; the app refuses to start without SMTP config |
+
+  - In =dev= and =test= SMTP settings are ignored, even if set, and no
+    network connection is made for email.
+  - At start-up the app logs which mailer is active.
+  - The console format is fixed, so =make emails= can find it:
+    #+begin_example
+    ===== EMAIL ========================================
+    To:      you@example.com
+    Subject: Sign in to Mandolin chords
+
+    Open this link to sign in (valid for 15 minutes):
+    http://localhost:3000/login/<token>
+    ===== END EMAIL ====================================
+    #+end_example
+  - Links in emails use the configured base URL (=BASE_URL=, default
+    =http://localhost:$PORT=).
+- DEV-3 :: Local runs use plain HTTP, where browsers drop =Secure= cookies,
+  so in =dev= and =test= the session cookie is sent without =Secure=. In
+  =prod= it is always =Secure=.
+- DEV-4 :: Local database, chosen with =DB=:
+  - =mem= (default): =datomic:mem://mandolin=; nothing to install, data is
+    gone when the app stops. Tests always use a fresh =mem= database.
+  - =dev=: =datomic:dev://localhost:4334/mandolin= against a local Datomic
+    Pro transactor started with =make datomic-start=; data is kept in
+    =.data/=.
+- DEV-5 :: =/health= returns 200 when the app is up and Datomic answers;
+  =make start= waits for it and deploys check it.
+- DEV-6 :: The REPL (=make repl=) has =(go)=, =(halt)= and =(reset)= to
+  start, stop and reload the system, and the same mailer and database rules.
+
+** MAKE — The Makefile frontend
+- MAKE-1 :: =make= with no target prints all targets, grouped, with one-line
+  descriptions taken from =##= comments in the Makefile.
+- MAKE-2 :: Local app lifecycle:
+
+  | Target         | Does                                                              |
+  |----------------+-------------------------------------------------------------------|
+  | =make run=     | start in the foreground; printed emails appear in the terminal     |
+  | =make start=   | start in the background (pid in =.run/app.pid=, log in =.run/app.log=), wait up to 60 s for =/health=, show the log tail on failure |
+  | =make stop=    | stop the background app (no error if not running)                  |
+  | =make restart= | stop, then start                                                   |
+  | =make status=  | is the app / the local transactor running                          |
+  | =make logs=    | follow =.run/app.log=                                              |
+  | =make emails=  | print the emails found in =.run/app.log=                           |
+  | =make repl=    | REPL with the dev system                                           |
+  | =make datomic-start= / =datomic-stop= | local transactor for =DB=dev=              |
+
+- MAKE-3 :: Tests and checks: =test=, =test-props= (2000 trials),
+  =test-seed SEED=… NS=…= (re-run a failing property), =ui-install=,
+  =ui-test= (=BROWSERS=chromium,webkit=), =lint=, =fmt=, =check= (what CI
+  runs).
+- MAKE-4 :: Data and build: =transcription=, =chord-data=, =uberjar=,
+  =clean= (keeps =.data/=).
+- MAKE-5 :: v1: =make v1= serves the static app with the JDK's
+  =jwebserver= on =V1_PORT= (8000); =make v1-data= runs the old Python/Node
+  data tools until they are ported.
+- MAKE-6 :: Settings are Make variables (=PORT=, =DB=, =DATOMIC_HOME=,
+  =TRIALS=, …) given on the command line or in untracked =local.env= /
+  =deploy.env=.
+- MAKE-7 :: Every v2 target first checks that =deps.edn= exists and
+  otherwise stops with "v2 is not implemented yet"; deployment targets check
+  =DEPLOY_HOST=.
+- MAKE-8 :: The Makefile only calls =clojure=, standard shell tools, =ssh=,
+  =scp=, =rsync= and =curl=; logic beyond that lives in Clojure or in
+  =deploy/*.sh=.
+- MAKE-9 :: The Makefile relies on these =deps.edn= aliases, which v2 must
+  provide:
+
+  | Alias            | Used by                         | Runs                                     |
+  |------------------+---------------------------------+------------------------------------------|
+  | =:run=           | =run=, =start=                  | =-m mandolin.main=                        |
+  | =:dev=, =:repl=  | =repl=                          | dev paths (=dev/=) + nREPL               |
+  | =:test=          | =test=, =test-props=, =test-seed=, =lint= | test runner; tags =:property=, reads =TRIALS= and =SEED= |
+  | =:ui-test=       | =ui-test=, =ui-install=         | Playwright tests; =mandolin.ui.install=  |
+  | =:lint=, =:fmt=  | =lint=, =fmt=                   | clj-kondo, cljfmt                        |
+  | =:transcription= | =transcription=                 | =-X= fn taking =:out=                     |
+  | =:build=         | =chord-data=, =uberjar=          | =tools.build= functions                   |
+
+** MIG — Moving from v1
+- MIG-1 :: The v2 import accepts the v1 export file (IO-1 format, versions
+  1–3, and bare arrays of songs), so users can move their =localStorage=
+  songs by exporting in v1 and importing in v2.
+- MIG-2 :: The v1 migration rules (PER-3 below) are applied on import.
+
+* Functional requirements
+
+** Navigation
+- NAV-1 [v2] :: Two views, *Chords* (=/chords=) and *Songs* (=/songs=,
+  =/songs/:id=), as real URLs. htmx swaps =<main>= and pushes the URL.
+- NAV-2 :: The Songs tab shows the number of the user's songs (hidden when 0
+  or when signed out).
+- NAV-3 :: Re-rendering within a view preserves the scroll position;
+  switching views scrolls to the top.
+- NAV-4 :: Short status messages are shown in a toast (≈2.2 s, =aria-live=),
+  delivered as an out-of-band htmx fragment.
+
+** Theory and spelling
+- THY-1 :: 12 keys, named with sharps (C C♯ D …) or flats (C D♭ D …) per a
+  setting; switching keeps the same pitch.
+- THY-2 :: Chord tones are spelled strictly from the interval's letter
+  (e.g. C♯ major = C♯ E♯ G♯). Double accidentals, F♭ and C♭ are simplified
+  to the enharmonic sharp/flat name; E♯ and B♯ are kept only in sharp roots.
+- THY-3 :: Displayed text uses ♭, ♯ and 𝄫 instead of =b=, =#=, =bb=.
+- THY-4 :: Song keys: 14 major (C G D A E B F♯ C♯ F B♭ E♭ A♭ D♭ G♭) and 14
+  minor (Am … E♭m). Transposed keys use the name with fewest accidentals.
+- THY-5 :: In a song, every chord root is named to fit its section key: flats
+  in flat keys, sharps in sharp keys, unchanged in C major / A minor. Applied
+  by the core on every song change.
+
+** Pattern derivation for any key
+- PAT-1 :: For a target root, list first the source patterns whose source key
+  has the same pitch class (book patterns plus added ones).
+- PAT-2 :: Then add every *movable* pattern from the other source keys, slid
+  by the semitone difference, trying source keys nearest first.
+- PAT-3 :: When sliding, choose among shifts d, d−12, d+12 the one with the
+  lowest top fret that keeps all fretted notes within frets 1–17; drop the
+  pattern if none fits.
+- PAT-4 :: Drop duplicates (same fret string). Slid patterns are sorted by
+  their lowest fret.
+- PAT-5 [v2] :: Results are memoised per root + quality (pure, so safe to
+  precompute for all 12 × 28 combinations at start-up).
+
+** Chords view
+- CHV-1 :: Key bar with the 12 keys and a ♯/♭ toggle. Default key G, flats
+  (or the signed-in user's saved setting).
+- CHV-2 :: Chord-type groups: All, Triads (major, minor, aug, dim, 5),
+  Sus & add (sus2, sus4, add9, m(add9)), Sixths (6, m6), Sevenths (7, maj7, m7,
+  m(maj7), m7b5, dim7, 7sus4, +7, 7b5), Extended (9, maj9, m9, m11, 7♯9,
+  7♭9, 11, 13). Default: Triads.
+- CHV-3 :: Label toggle under each string: *Intervals* (default) or *Notes*.
+- CHV-4 :: Fretboard show/hide toggle (default shown).
+- CHV-5 :: One card per quality with: symbol, quality name, formula, spelled
+  notes, optional footnote, all patterns (PAT-*), and the fretboard (FB-*).
+- CHV-6 :: Each pattern tile shows the diagram (DIA-*), the fret string
+  (e.g. =0-2-3-3=), "+ Add to song", and a ♪ button for notation.
+- CHV-7 :: Clicking a diagram plays it (AUD-*).
+- CHV-8 [v2] :: Pointing at or focusing a tile highlights its notes on the
+  card's fretboard and dims the rest — implemented in CSS (ARCH-4.1).
+- CHV-9 :: "Add to" song picker (the user's songs or "+ New song…") and
+  section picker (existing sections or "+ New section…"). Shown only when
+  signed in; otherwise "+ Add to song" leads to sign-in and back.
+- CHV-10 :: "+ Add to song" adds the pattern to the chosen section of the
+  current song (creating a song if none), respelling the root for the
+  section key, and confirms with a toast. [v2] This is an htmx =POST= that
+  only swaps the toast and the song count; the cached Chords page is not
+  re-rendered.
+- CHV-11 [v2] :: Because the Chords page is cached and public, the
+  song/section picker is loaded as a separate, per-user fragment
+  (=hx-get="/me/add-target"=).
+
+** Chord diagram
+- DIA-1 :: Vertical strings (G left), nut on top when the pattern fits in
+  frets 1–5; otherwise the window starts at the lowest fret with an "Nfr"
+  label. At least 5 rows.
+- DIA-2 :: Fretted notes as dots with finger numbers; open strings as rings
+  above the nut; muted strings as ×. Root notes are highlighted.
+- DIA-3 :: Barres drawn when the same finger covers several strings at the
+  same fret.
+- DIA-4 :: A label under each sounding string (interval or note, per CHV-3).
+- DIA-5 :: Accessible label: chord symbol and fret string.
+- DIA-6 [v2] :: Rendered server-side as inline SVG by a pure function
+  =(diagram root voicing opts) → hiccup=.
+
+** Fretboard
+- FB-1 :: Horizontal neck, frets 0–15, high E on top (as in tab), fret
+  numbers, inlays at 3, 5, 7, 10, 15 and a double inlay at 12.
+- FB-2 :: Every chord tone of the quality is marked, labelled by interval or
+  note; roots are highlighted. An open-string tone replaces the string name
+  with a ringed name.
+- FB-3 :: Each mark has a tooltip: string, fret, note and interval.
+- FB-4 :: Optional highlighted pattern: its notes are emphasised, others dimmed.
+- FB-5 [v2] :: Server-rendered SVG; each mark carries =data-pos="string:fret"=
+  and each tile the positions it covers, so CSS can highlight it.
+
+** Audio
+- AUD-1 :: Synthesised with Web Audio (no samples). Each sounding string is
+  two sawtooth oscillators detuned ±4 cents (a double course) through a
+  closing low-pass filter, ≈1.4 s decay.
+- AUD-2 :: Strings are strummed low to high, 35 ms apart.
+- AUD-3 :: Playing a list (section, song) strums one chord every 1.2 s.
+- AUD-4 :: The audio context is created lazily and resumed if suspended.
+- AUD-5 [v2] :: Playable elements carry =data-frets= (or a list of them);
+  =audio.js= attaches one delegated click listener. This is client-only by
+  nature.
+
+** Songs
+*** Song list
+- SNG-1 :: Side list of the user's songs (most recently updated first) with
+  title, key, number of sections and chords.
+- SNG-2 :: "+ New song" creates "Untitled song" with one empty "Verse"
+  section, in the major key matching the user's current Chords-view key.
+- SNG-3 :: Empty state explains how to add chords.
+
+*** Song editor
+- SNG-4 :: Editable title (blank → "Untitled song") and free-text notes.
+  [v2] Saved on =change= / debounced =keyup= (=hx-trigger="keyup changed
+  delay:500ms"=), not on every keystroke.
+- SNG-5 :: Song key selector (major/minor groups). Sections whose key equals
+  the new song key stop being key changes.
+- SNG-6 :: "▶ Play through" plays all chords; "♪ Notation" opens the song
+  notation dialog (NOT-*). Both disabled when the song has no chords.
+- SNG-7 [v2] :: *Transpose to key*: the user picks a target key from the
+  song keys of the same mode (major song → major keys, minor → minor). The
+  offset is the shortest move from the current key (−5 … +6 semitones; the
+  tritone goes up). Movable patterns slide (PAT-3); patterns with open
+  strings are replaced by the first pattern of the chord in the new key.
+  Section keys move by the same offset. The target key keeps the user's
+  spelling (e.g. F♯ vs G♭) instead of the "fewest accidentals" default.
+  Confirmed with a toast and undoable (UNDO-*).
+- SNG-8 [v2] :: "Delete song" (soft delete, UNDO-5) without a confirmation
+  dialog, since it can be undone; the first remaining song becomes current.
+- SNG-10 [v2] :: "Share" opens a panel to create, copy or revoke the
+  read-only link (SHR-*).
+- SNG-9 :: A summary lists each non-empty section with its key change and its
+  chord symbols.
+
+*** Sections
+- SEC-1 :: A song has ≥ 1 sections. Add presets Intro, Verse, Chorus, Break,
+  Bridge, Outro, or a custom name. Names are made unique ("Verse 2", …).
+- SEC-2 :: Section name is editable (blank → unique "Section").
+- SEC-3 :: A section may set its own key (or inherit the song key); a section
+  with a key change is visually marked.
+- SEC-4 :: Per section: chord count, fretboard toggle, ▶ play, move up/down,
+  duplicate (copy gets a unique name and new chord ids), delete (confirmation
+  if it has chords; the last section cannot be deleted).
+- SEC-5 :: One section is the "add target" for the Chords view; it is
+  highlighted and "+ Add chords to <section>" sets it and goes to Chords.
+  Newly created sections become the target.
+
+*** Chords in a section
+- SCH-1 :: Each chord tile: symbol, small diagram (click to play), pattern
+  switcher, free-text label, and controls.
+- SCH-2 :: Pattern switcher "‹ n/N ›" steps through all patterns of the same
+  chord (PAT-*), wraps around, and plays the new pattern. Hidden when there is
+  only one pattern.
+- SCH-3 :: Controls: move left/right, duplicate, ♪ notation (in the section
+  key), ⇄ replace, ✕ remove.
+- SCH-4 :: Move to another section via a selector (only with > 1 sections).
+- SCH-5 :: Replace dialog: pick any key, any quality (grouped), then any
+  pattern (click to hear, "Use this"); the current pattern is marked.
+
+*** Section fretboard
+- SFB-1 :: "All" mode: every pattern in the section drawn on one neck, one
+  colour per chord (8-colour cycle), numbered; overlapping notes are drawn
+  side by side, smaller. Open strings are coloured rings.
+- SFB-2 :: Pointing at a chord tile picks out its notes on the section
+  fretboard (CSS, ARCH-4.1).
+- SFB-3 :: Legend chips: "All" or one chord. One-chord mode shows the full
+  chord-tone fretboard with the played pattern highlighted (FB-4).
+- SFB-4 [v2] :: Which section fretboards are open, and in which mode, is view
+  state in the URL / request, not persisted in Datomic.
+
+** Notation (ABC)
+- NOT-1 :: abcjs is loaded on first use; a load failure is shown in the
+  dialog and can be retried.
+- NOT-2 :: Single-chord ABC: =X:1=, =T:<symbol> (<frets>)=, =M:4/4=,
+  =L:1/1=, =K:<song key or C>=, one bar with the chord as a whole note.
+- NOT-3 :: Every note carries =!Ns!= (1 = E … 4 = G) so the tab shows the
+  exact pattern. Tab tuning =G, D A e=, instrument mandolin.
+- NOT-4 :: Pitches are spelled per THY-2. Accidentals are written only when
+  they differ from the key signature or from an earlier note in the same bar.
+- NOT-5 :: Chord symbols in ABC are ASCII (=°= → =dim=, =°7= → =dim7=).
+- NOT-6 :: Song ABC: title from the song, one bar per chord, 4 bars per line,
+  section name as an annotation on its first bar (with "(key of X)" when it
+  differs), an inline =K:= line whenever the key changes, final =|]=; an empty
+  song produces =z|]=. Empty sections are skipped.
+- NOT-7 :: Labels under chords: Tones (default), Intervals or Off, written as
+  stacked =w:= lines, one per string from E down; =*= fills missing strings.
+  The choice is remembered (user setting).
+- NOT-8 :: Dialog: heading and subtitle (quality, frets, key), rendered staff
+  + tab (=T:= line not drawn), abcjs warnings, ▶ Play, label switch, and a
+  collapsed "Show ABC" panel (=<details>=) with an editable textarea
+  (re-renders after typing), Copy ABC, Download .abc and Reset.
+- NOT-9 :: Dialog closes on ✕, Escape or a backdrop click.
+- NOT-10 [v2] :: ABC text is generated on the server by the core; the label
+  switch re-fetches the dialog fragment. Download is a server endpoint
+  returning =text/vnd.abc= with =Content-Disposition: attachment= and a
+  sanitised file name.
+
+** Settings
+- SET-1 [v2] :: Settings (PER-2 keys) are stored per user in Datomic and
+  used as defaults; the URL query parameters (ARCH-3.2) override them for the
+  current page. Changing a setting while signed in saves it.
+- SET-2 [v2] :: Signed-out users get defaults plus URL parameters only.
+
+** Import / export
+- IO-1 :: Export writes =mandolin-songs.json=:
+  ={ "app": "mandolin-chords", "version": 3, "songs": [...] }= (server
+  endpoint, attachment download).
+- IO-2 :: Import accepts that format or a bare array of songs, and appends
+  them to the user's songs (never replaces). Old flat-chord songs are converted.
+- IO-3 :: Imported data is validated: chords need a known root and quality
+  and 4-element =frets=, =fingers=, =intervals=; invalid entries are dropped;
+  all ids are regenerated; fields are coerced to the expected types.
+- IO-4 :: Result or failure is reported in a toast.
+- IO-5 [v2] :: Upload is a multipart =POST=; size-limited (e.g. 1 MB).
+
+** Legacy persistence rules (v1, kept for import)
+- PER-2 :: Settings keys: =key=, =group=, =labels=, =fretboard=,
+  =accidentals=, =abcLabels=.
+- PER-3 :: Migration: songs with a flat =chords= list get one "Verse"
+  section; songs without a valid key get the major key of their first chord
+  (or G); invalid section keys are cleared; the add target is repaired.
+
+* Testing requirements [v2]
+
+** TST-1 Property-based tests (=test.check=, functional core)
+Generators are derived from the Malli schemas (roots, qualities, keys,
+voicings, songs, commands). Each property runs ≥ 200 trials in CI.
+
+Theory
+- P-THY-1 :: For every root and interval, the spelled note's pitch class =
+  (root + interval semitones) mod 12.
+- P-THY-2 :: The notes of a chord spelled from a natural or flat/sharp root
+  use distinct letters for distinct scale degrees (except simplified
+  enharmonics per THY-2).
+- P-THY-3 :: =shift-key= by n then −n returns the original key.
+- P-THY-4 :: =root-in-key= preserves the pitch class and is idempotent.
+
+Voicings
+- P-PAT-1 :: For every root × quality, every derived pattern sounds only
+  chord tones of that quality, and its interval labels match the sounding
+  pitches.
+- P-PAT-2 :: All fretted notes are within 1–17; open strings only appear in
+  patterns from a source key with the same pitch class.
+- P-PAT-3 :: No two patterns for a chord have the same frets.
+- P-PAT-4 :: Sliding a movable pattern preserves its shape and fingers.
+- P-PAT-5 :: Every root × quality has at least one pattern.
+
+Songs (pure commands)
+- P-SNG-1 :: Every command keeps the song valid against its schema (≥ 1
+  section, add target exists, positions contiguous, roots spelled for their
+  section key).
+- P-SNG-2 :: Moving chords/sections is a permutation: the multiset of chords
+  is unchanged.
+- P-SNG-3 :: Duplicate adds exactly one chord (or section) with fresh ids;
+  remove takes away exactly one.
+- P-SNG-4 :: Transposing to key K and back to the original key restores
+  every chord's root pitch class and the song/section keys; movable chords
+  get their original frets back.
+- P-SNG-8 :: After transposing to key K, the song key is K and its offset is
+  within −5 … +6.
+- P-SNG-5 :: Normalise/migrate and respell are idempotent.
+- P-SNG-6 :: =unique-name= never returns a name already in the song.
+- P-SNG-7 :: Command sequences (stateful property / model-based test):
+  applying a random sequence of commands to the pure model and to the real
+  shell + =:mem= Datomic gives equal songs.
+
+Persistence mapping
+- P-DB-1 :: =song → tx-data → transact (:mem) → pull → song= round-trips.
+- P-DB-2 :: =diff->tx old new= applied to a db holding =old= yields =new=.
+
+Undo / redo (stateful, against =:mem= Datomic)
+- P-UNDO-1 :: For any sequence of commands c1…cn, n undos return the song
+  to its initial value; after each undo the song equals the value before the
+  undone command.
+- P-UNDO-2 :: Undo followed by redo leaves the song unchanged.
+- P-UNDO-3 :: A new command after an undo empties the redo stack.
+- P-UNDO-4 :: Random interleavings of commands, undos and redos match a pure
+  model with an undo stack and a redo stack.
+
+Auth and sharing
+- P-AUTH-1 :: =token-status= is =:ok= only for unused tokens before expiry;
+  the same token never gives =:ok= twice in the shell.
+- P-SHR-1 :: A revoked or unknown share token never shows a song; the shared
+  view of any song contains no edit forms and no owner email.
+
+ABC
+- P-ABC-1 :: Parsing the generated chord ABC back (accidental state per bar +
+  key signature + octave marks) yields the MIDI pitches of the pattern.
+- P-ABC-2 :: A song's ABC has exactly one bar per chord, one =K:= per key
+  change, and ends with =|]=.
+- P-ABC-3 :: Labels: the number of =w:= lines equals the maximum number of
+  sounding strings in a line.
+
+Import / export
+- P-IO-1 :: =export → import= round-trips songs (modulo ids and timestamps).
+- P-IO-2 :: Import never throws on arbitrary JSON; it returns songs that pass
+  the schema plus a list of what was rejected.
+
+Views
+- P-VIEW-1 :: Every rendered page/fragment is well-formed HTML and every
+  =hx-post= target has a CSRF token.
+
+** TST-2 Example-based tests
+- Golden tests for a few known chords (e.g. C major book patterns, the chop
+  chord in G =7-5-2-3=, C♯ major spelling) and a known song's ABC.
+- Shell handlers tested with Ring mock requests against =:mem= Datomic.
+- ARCH-2.1 purity check (no I/O namespaces in the core).
+- Mailer selection (DEV-2): =dev= gives the console mailer and =test= the
+  memory mailer even when SMTP settings are present; =prod= without SMTP
+  settings fails to start; the console output matches the fixed format.
+
+** TST-3 UI tests (Playwright, headless Chromium + WebKit)
+Run against a real server with a fresh =:mem= database per test.
+- UI-1 :: Chords view: change key, accidentals, group, labels and fretboard;
+  URL updates; card count and symbols match; back button restores state.
+- UI-2 :: Hovering a pattern highlights its fretboard notes (CSS).
+- UI-3 :: Signed-out "+ Add to song" leads to sign-in and back.
+- UI-4 :: Sign in (test-mode magic link), create a song, add chords from the
+  Chords view to two sections, reorder, duplicate, replace, step patterns,
+  remove; summary reflects the changes.
+- UI-5 :: Persistence across browsers: edit a song in browser context A, open
+  it in a separate context B (new cookies, same user) and see the changes.
+- UI-6 :: Concurrent edit: A and B edit the same song; the stale one gets the
+  conflict toast and a refreshed editor (DB-3).
+- UI-7 :: Section keys and transpose: key labels, respelled roots, and the
+  ABC contains the expected =K:= lines.
+- UI-8 :: Notation dialog opens, renders SVG staff + tab, label switch
+  changes the ABC, download returns a =.abc= file.
+- UI-9 :: Export, then import into a new user: songs match. Importing a v1
+  export works.
+- UI-10 :: No-JS mode (JavaScript disabled): navigate, add a chord and
+  reorder with full page loads (ARCH-3.6).
+- UI-11 :: Mobile viewport (≤ 720 px): single-column layout, all controls
+  reachable.
+- UI-12 :: Accessibility smoke test with axe-core on the main pages; no
+  serious violations.
+- UI-13 :: Magic link: request a link, follow it from the test mailbox, get
+  signed in; reusing or expiring the link fails.
+- UI-14 :: Undo/redo: make edits, undo them with the button, the toast and
+  =Ctrl+Z= in turn; redo; undo a song deletion; restore a version from
+  history.
+- UI-15 :: Sharing: create a link, open it in a signed-out context and see a
+  read-only song; revoke it and get 404; "Copy to my songs" as another user.
+- UI-16 :: Transpose to key: G → A (+2), G → E (−3), F♯ spelled as chosen.
+
+** TST-4 CI
+- =make test= (unit + property), =make ui-test= (Playwright).
+- clj-kondo lint, formatting check, and the purity check must pass.
+- Property-test failures print the shrunk counterexample and seed.
+
+* Non-functional requirements
+
+- NFR-1 Portability :: Works in current desktop and mobile browsers.
+- NFR-2 Responsive :: Single-column layout below 720 px; touch devices
+  (=hover: none=) get tap-friendly behaviour.
+- NFR-3 Theming :: Light and dark themes via =prefers-color-scheme=.
+- NFR-4 Accessibility :: Toggle buttons use =aria-pressed=; groups and SVGs
+  have =aria-label=s; dialogs are modal; icon buttons have titles and
+  labels; toasts are announced politely. htmx swaps keep focus sensible.
+- NFR-5 Performance [v2] :: Chords pages served from cache/precomputed
+  (ARCH-3.3); p95 server time for song commands < 100 ms; total client JS
+  (excluding lazily loaded abcjs) < 30 KB gzipped.
+- NFR-6 Privacy [v2] :: Only the email address and the user's songs and
+  settings are stored. No third-party analytics or CDNs. Users can export and
+  delete their data (IO-1, ACC-6).
+- NFR-7 Data integrity :: Reference data validated at build time (DATA-4);
+  all incoming commands and imports validated against Malli schemas in the
+  shell before reaching the core.
+- NFR-8 Security [v2] :: CSRF on all =POST=s, per-user authorisation on every
+  song query, rate limiting on sign-in emails, HTML escaping by Hiccup
+  (user text never rendered raw), Content-Security-Policy that allows
+  only same-origin scripts.
+- NFR-9 Operations [v2] :: Single deployable uberjar plus the Datomic
+  transactor on the same VPS (DEP-*); config via environment variables;
+  health-check endpoint (=/health=, checks the Datomic connection);
+  structured logs to journald.
+
+* Proposed source layout [v2]
+
+#+begin_example
+README.org  PROJECT.org  Makefile  .gitignore
+deps.edn  build.clj  tests.edn
+local.env  deploy.env           ; untracked settings (MAKE-6)
+.run/  .data/  backups/         ; untracked: pid/log files, local Datomic, backups
+resources/
+  chord-patterns.edn            ; generated (ARCH-5.2)
+  public/css/style.css
+  public/js/{htmx.min.js,audio.js,notation.js,dialog.js}
+  public/vendor/abcjs-basic.js
+src/mandolin/
+  core/   theory.clj voicings.clj song.clj commands.clj tx.clj undo.clj
+          auth.clj abc.clj import.clj schema.clj
+          view/{layout,chords,songs,shared,history,diagram,fretboard,dialogs}.clj
+  shell/  system.clj http.clj routes.clj auth.clj db.clj email.clj
+          undo.clj share.clj config.clj
+  main.clj
+dev/mandolin/
+  user.clj                       ; REPL system with :mem Datomic
+  tools/ transcription.clj chord_data.clj
+test/mandolin/
+  core/   *_test.clj  generators.clj         ; properties + examples
+  shell/  handlers_test.clj model_test.clj undo_test.clj ; stateful props, :mem Datomic
+  ui/     *_test.clj                          ; Playwright
+deploy/
+  datomic-transactor.service  mandolin.service  backup.service  backup.timer
+  transactor.properties.template  Caddyfile
+  install.sh  activate.sh  rollback.sh  restore.sh   ; run on the VPS by make
+data/  CHORD-PATTERNS.org  CHORD.org
+#+end_example
+
+* Decisions
+
+Answers to the earlier open questions (2026-12-09), and where they landed.
+
+- [X] *Sign-in method:* email magic links. → ACC-3, ACC-3.1, ACC-3.2,
+  =:login/*= schema, P-AUTH-1, UI-13.
+- [X] *Datomic hosting:* Datomic Pro runs locally on the VPS; deployment is
+  scripted with GNU Make. → DEP-1 … DEP-6, ARCH-1, NFR-9.
+- [X] *Sharing:* yes, read-only links. → G9, SHR-1 … SHR-6, SNG-10,
+  P-SHR-1, UI-15.
+- [X] *Undo:* yes, using Datomic's history. → G10, UNDO-1 … UNDO-8, DB-4,
+  =:tx/*= schema, P-UNDO-1 … 4, UI-14.
+- [X] *Transpose:* "transpose to key" replaces the semitone list. → SNG-7,
+  P-SNG-4, P-SNG-8, UI-16.
+- [X] *Tooling:* everything in Clojure; the Python and Node tools are
+  ported and then deleted. → G11, ARCH-5.2 … 5.4, DATA-4.
+- [X] *Local email:* running locally never sends email; emails are printed
+  to the console (tests use an in-memory mailbox). → DEV-1, DEV-2, ACC-3.2.
+- [X] *Make frontend:* a GNU Makefile to start, stop, test, build and
+  deploy; =README.org= documents it (=README.md= removed). → MAKE-1 … 9,
+  DEV-*, DEP-4.
+- [X] *Datomic API:* the peer API everywhere, so tests (=mem=), local runs
+  (=mem= or =dev=) and production use the same code. → ARCH-1, DEV-4.
+
+* Open questions
+
+None at the moment.
+
+* Fixed
+
+- [X] *v1 bug in =app.js= (=storage= handler)* (2026-12-09). A copy of
+  lines 181–188 had been pasted into the handler that reloads songs changed
+  in another tab: an unused inner =respell= function, plus a needed
+  =state.songs.forEach(normalizeSong)= with the wrong indentation. The
+  unused function and its comment were removed and the =forEach= line was
+  indented to match. No change in behaviour.
