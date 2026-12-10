@@ -50,8 +50,8 @@ QUALITIES = [
 
 DATA = {
 "C": {
- "major":   ["5 3 1 5|o 1 2 3|1", "5 3 1 3|o 1 2 o|1", "1 5 3 1|1 1 3 4|5", "5 1 3 1|4 3 1 2|7|Chop chord (Monroe G chop shape, not in the book)"],
- "minor":   ["5 b3 1 5|o 1 3 4|1", "1 5 b3 5|2 3 4 1|3", "1 5 b3 1|1 1 2 4|5"],
+ "major":   ["5 3 1 5|o 1 2 3|1", "5 3 1 3|o 1 2 o|1", "1 5 3 1|1 1 3 4|5", "5 1 3 1|4 3 1 2|7|Chop chord (4-finger Monroe G shape, not in the book)", "x 1 3 1|x 3 1 2|7|Chop chord (3-finger G shape, G string muted, not in the book)", "1 3 1 5|4 1 2 3|2|Chop chord (4-finger C shape, not in the book)", "1 3 1 x|3 1 2 x|2|Chop chord (3-finger C shape, E string muted, not in the book)", "3 1 5 1|2 3 4 1|8|Chop chord (F shape, not in the book)"],
+ "minor":   ["5 b3 1 5|o 1 3 4|1", "1 5 b3 5|2 3 4 1|3", "1 5 b3 1|1 1 2 4|5", "x 1 b3 1|x 3 1 2|6|Minor chop chord (3-finger G shape, G string muted, not in the book)", "1 b3 1 5|4 1 2 3|1|Minor chop chord (4-finger C shape, not in the book)", "b3 1 5 1|1 3 4 1|8|Minor chop chord (F shape, barre, not in the book)"],
  "aug":     ["#5 3 1 #5|1 2 3 4|1", "#5 3 1 3|1 2 3 o|1", "1 #5 3 1|1 2 3 4|5"],
  "dim":     ["1 b3 1 b5|4 1 3 2|1", "1 b5 b3 1|2 1 3 4|4", "b3 1 b5 1|1 3 2 1|8"],
  "5":       ["5 5 1 5|o 3 1 1|1", "1 5 1 5|3 4 1 1|1", "1 5 5 1|1 1 4 3|5"],
@@ -63,12 +63,12 @@ DATA = {
  "m6":      ["6 b3 1 5|2 1 3 4|1", "5 b3 1 6|o 1 2 4|1", "1 5 b3 6|1 1 2 1|5"],
  "maj7":    ["7 3 1 5|4 1 2 3|1", "1 3 7 5|4 1 1 2|1", "1 5 3 7|1 1 3 4|5"],
  "maj9":    ["7 9 1 3|3 o 2 o|1", "1 3 9 7|2 1 3 4|2", "9 7 3 1|1 3 1 2|7"],
- "m7":      ["b7 b3 1 5|2 1 3 4|1", "5 b3 1 b7|o 1 2 4|1", "1 5 b3 b7|1 1 2 3|5"],
+ "m7":      ["b7 b3 1 5|2 1 3 4|1", "5 b3 1 b7|o 1 2 4|1", "1 5 b3 b7|1 1 2 3|5", "5 1 b7 b3|3 1 4 2|10|Minor seventh chop chord (closed 4-finger shape, not in the book)"],
  "m(maj7)": ["7 b3 1 5|4 1 2 3|1", "1 b3 7 5|4 1 2 3|1", "1 5 b3 7|1 1 2 3|5"],
  "m7b5":    ["b7 b3 1 b5|3 1 4 2|1", "b7 b5 b3 1|1 2 3 4|3", "1 b5 b3 b7|2 1 3 4|4"],
  "m9":      ["1 9 b3 b7|2 o 3 4|5", "1 b3 9 b7|2 1 3 4|1", "9 b7 b3 1|2 3 1 4|6"],
  "m11":     ["b7 b3 1 11|3 1 4 1|1", "1 11 b3 b7|2 1 3 4|3", "b3 b7 11 1|1 1 1 1|8"],
- "7":       ["b7 3 1 5|2 1 3 4|1", "5 3 1 b7|o 1 2 4|1", "1 5 3 b7|1 1 3 2|5"],
+ "7":       ["b7 3 1 5|2 1 3 4|1", "5 3 1 b7|o 1 2 4|1", "1 5 3 b7|1 1 3 2|5", "5 1 b7 3|2 1 4 3|10|Seventh chop chord (closed 4-finger shape, not in the book)"],
  "7sus4":   ["b7 4 1 5|1 1 1 1|1", "5 4 1 b7|o 1 1 4|1", "1 5 4 b7|1 1 4 2|5"],
  "+7":      ["b7 3 1 #5|2 1 3 4|1", "b7 #5 3 1|1 2 3 4|3", "1 #5 3 b7|1 2 4 3|5"],
  "7b5":     ["b7 3 1 b5|2 1 3 1|1", "b7 b5 1 3|1 3 2 o|1", "1 b5 3 b7|2 1 4 3|4"],
@@ -80,8 +80,8 @@ DATA = {
  "dim7":    ["bb7 b3 1 b5|2 1 4 3|1", "1 b3 bb7 b5|4 1 o 2|1", "1 b5 b3 bb7|2 1 4 3|4"],
 },
 "Db": {
- "major":   ["5 3 1 5|1 3 4 4|1", "5 3 1 3|1 3 4 1|1", "1 5 3 1|1 1 3 4|6", "5 1 3 1|4 3 1 2|8|Chop chord (Monroe G chop shape, not in the book)"],
- "minor":   ["5 b3 1 5|1 2 4 4|1", "1 5 b3 5|2 3 4 1|4", "1 5 b3 1|1 1 2 4|6"],
+ "major":   ["5 3 1 5|1 3 4 4|1", "5 3 1 3|1 3 4 1|1", "1 5 3 1|1 1 3 4|6", "5 1 3 1|4 3 1 2|8|Chop chord (4-finger Monroe G shape, not in the book)", "x 1 3 1|x 3 1 2|8|Chop chord (3-finger G shape, G string muted, not in the book)", "1 3 1 5|4 1 2 3|3|Chop chord (4-finger C shape, not in the book)", "1 3 1 x|3 1 2 x|3|Chop chord (3-finger C shape, E string muted, not in the book)", "3 1 5 1|2 3 4 1|9|Chop chord (F shape, not in the book)"],
+ "minor":   ["5 b3 1 5|1 2 4 4|1", "1 5 b3 5|2 3 4 1|4", "1 5 b3 1|1 1 2 4|6", "x 1 b3 1|x 3 1 2|7|Minor chop chord (3-finger G shape, G string muted, not in the book)", "1 b3 1 5|4 1 2 3|2|Minor chop chord (4-finger C shape, not in the book)", "b3 1 5 1|1 3 4 1|9|Minor chop chord (F shape, barre, not in the book)"],
  "aug":     ["#5 3 1 #5|1 2 3 4|1", "#5 3 1 3|2 3 4 1|1", "1 #5 3 1|1 2 3 4|6"],
  "dim":     ["b5 b3 1 b5|o 1 3 2|1", "b5 b3 1 b3|o 1 3 o|1", "1 b5 b3 1|2 1 3 4|5"],
  "5":       ["5 x 1 5|1 x 4 4|1", "1 5 1 5|3 4 1 1|4", "1 5 5 1|1 1 4 3|6"],
@@ -93,12 +93,12 @@ DATA = {
  "m6":      ["6 b3 1 5|2 1 3 4|1", "6 5 1 b3|1 4 2 o|3", "1 5 b3 6|1 1 2 1|6"],
  "maj7":    ["7 3 1 5|4 1 2 3|1", "1 3 7 5|4 1 1 2|3", "1 5 3 7|1 1 3 4|6"],
  "maj9":    ["7 9 1 3|4 1 3 1|1", "1 3 9 7|2 1 3 4|3", "9 7 3 1|1 3 1 2|8"],
- "m7":      ["b7 b3 1 5|2 1 3 4|1", "b7 5 1 b3|1 4 2 o|4", "1 5 b3 b7|1 1 2 3|6"],
+ "m7":      ["b7 b3 1 5|2 1 3 4|1", "b7 5 1 b3|1 4 2 o|4", "1 5 b3 b7|1 1 2 3|6", "5 1 b7 b3|3 1 4 2|11|Minor seventh chop chord (closed 4-finger shape, not in the book)"],
  "m(maj7)": ["7 b3 1 5|4 1 2 3|1", "7 5 1 b3|2 3 1 o|4", "1 5 b3 7|1 1 2 3|6"],
  "m7b5":    ["b7 b3 1 b5|3 1 4 2|1", "b7 b5 1 b3|1 3 2 o|1", "1 b5 b3 b7|2 1 3 4|5"],
  "m9":      ["b7 9 1 b3|3 1 4 o|1", "1 b7 9 b3|1 4 2 o|6", "9 b7 b3 1|2 3 1 4|7"],
  "m11":     ["b7 11 1 b3|2 3 4 o|1", "1 11 b7 b3|4 2 1 o|2", "b3 b7 11 1|1 1 1 1|9"],
- "7":       ["b7 3 1 5|2 1 3 4|1", "1 3 b7 5|4 2 1 3|2", "1 5 3 b7|1 1 3 2|6"],
+ "7":       ["b7 3 1 5|2 1 3 4|1", "1 3 b7 5|4 2 1 3|2", "1 5 3 b7|1 1 3 2|6", "5 1 b7 3|2 1 4 3|11|Seventh chop chord (closed 4-finger shape, not in the book)"],
  "7sus4":   ["b7 4 1 5|1 1 1 1|1", "1 4 b7 5|4 2 1 3|2", "1 5 4 b7|1 1 4 2|6"],
  "+7":      ["b7 3 1 #5|2 1 3 4|1", "1 3 b7 #5|4 2 1 3|2", "1 #5 3 b7|1 2 4 3|6"],
  "7b5":     ["b7 3 1 b5|2 1 3 1|1", "b5 3 1 b7|o 1 2 4|3", "1 b5 3 b7|2 1 4 3|5"],
@@ -110,8 +110,8 @@ DATA = {
  "dim7":    ["bb7 b5 1 b3|1 3 2 o|1", "b5 b3 1 bb7|o 1 2 4|2", "1 b5 b3 bb7|2 1 4 3|5"],
 },
 "D": {
- "major":   ["5 1 5 3|1 o o 2|1", "5 3 1 5|1 3 4 4|1", "1 5 3 1|1 1 3 4|7", "5 1 3 1|4 3 1 2|9|Chop chord (Monroe G chop shape, not in the book)"],
- "minor":   ["5 1 5 b3|2 o o 1|1", "5 b3 1 5|1 2 4 4|1", "1 5 b3 1|1 1 2 4|7"],
+ "major":   ["5 1 5 3|1 o o 2|1", "5 3 1 5|1 3 4 4|1", "1 5 3 1|1 1 3 4|7", "5 1 3 1|4 3 1 2|9|Chop chord (4-finger Monroe G shape, not in the book)", "x 1 3 1|x 3 1 2|9|Chop chord (3-finger G shape, G string muted, not in the book)", "1 3 1 5|4 1 2 3|4|Chop chord (4-finger C shape, not in the book)", "1 3 1 x|3 1 2 x|4|Chop chord (3-finger C shape, E string muted, not in the book)", "3 1 5 1|2 3 4 1|10|Chop chord (F shape, not in the book)"],
+ "minor":   ["5 1 5 b3|2 o o 1|1", "5 b3 1 5|1 2 4 4|1", "1 5 b3 1|1 1 2 4|7", "x 1 b3 1|x 3 1 2|8|Minor chop chord (3-finger G shape, G string muted, not in the book)", "1 b3 1 5|4 1 2 3|3|Minor chop chord (4-finger C shape, not in the book)", "b3 1 5 1|1 3 4 1|10|Minor chop chord (F shape, barre, not in the book)"],
  "aug":     ["#5 1 #5 3|3 o 1 2|1", "#5 3 1 #5|1 2 3 4|3", "1 #5 3 1|1 2 3 4|7"],
  "dim":     ["b5 b3 1 b3|1 2 4 1|1", "1 b3 1 b5|4 1 3 2|3", "1 b5 b3 1|2 1 3 4|6"],
  "5":       ["5 1 5 5|1 o o 4|1", "1 5 1 5|3 4 1 1|5", "1 5 5 1|1 1 4 3|7"],
@@ -123,12 +123,12 @@ DATA = {
  "m6":      ["5 1 6 b3|2 o 3 1|1", "6 b3 1 5|2 1 3 4|1", "1 5 b3 6|1 1 2 1|7"],
  "maj7":    ["5 1 7 3|1 o 4 2|1", "7 3 1 5|4 1 2 3|4", "1 5 3 7|1 1 3 4|7"],
  "maj9":    ["7 9 1 3|4 1 3 1|2", "7 3 1 9|3 1 2 o|4", "1 3 9 7|2 1 3 4|4"],
- "m7":      ["5 1 b7 b3|2 o 3 1|1", "b7 b3 1 5|2 1 3 4|1", "1 5 b3 b7|1 1 2 3|7"],
+ "m7":      ["5 1 b7 b3|2 o 3 1|1", "b7 b3 1 5|2 1 3 4|1", "1 5 b3 b7|1 1 2 3|7", "5 1 b7 b3|3 1 4 2|12|Minor seventh chop chord (closed 4-finger shape, not in the book)"],
  "m(maj7)": ["5 1 7 b3|2 o 4 1|1", "7 b3 1 5|4 1 2 3|3", "1 5 b3 7|1 1 2 3|7"],
  "m7b5":    ["b5 1 b7 b3|1 o 4 2|1", "b7 b3 1 b5|3 1 4 2|1", "1 b5 b3 b7|2 1 3 4|6"],
  "m9":      ["b7 b3 1 9|3 1 4 o|1", "1 b3 b7 9|4 1 1 o|3", "9 b7 b3 1|2 3 1 4|8"],
  "m11":     ["11 1 b7 b3|o o 3 1|1", "b7 b3 1 11|3 1 4 1|1", "1 11 b3 b7|2 1 4 4|5"],
- "7":       ["5 1 b7 3|1 o 3 2|1", "b7 3 1 5|2 1 3 4|1", "1 5 3 b7|1 1 3 2|7"],
+ "7":       ["5 1 b7 3|1 o 3 2|1", "b7 3 1 5|2 1 3 4|1", "1 5 3 b7|1 1 3 2|7", "5 1 b7 3|2 1 4 3|12|Seventh chop chord (closed 4-finger shape, not in the book)"],
  "7sus4":   ["5 1 b7 4|1 o 3 4|1", "b7 4 1 5|1 1 1 1|1", "1 5 4 b7|1 1 4 2|7"],
  "+7":      ["#5 1 b7 3|2 o 3 1|1", "b7 3 1 #5|2 1 3 4|4", "1 #5 3 b7|1 2 4 3|7"],
  "7b5":     ["b5 1 b7 3|1 o 3 2|1", "b7 3 1 b5|2 1 3 1|1", "1 b5 3 b7|2 1 4 3|6"],
@@ -140,8 +140,8 @@ DATA = {
  "dim7":    ["b5 1 bb7 b3|1 o 3 2|1", "bb7 b3 1 b5|2 1 4 3|1", "b3 1 b5 bb7|3 o 4 1|7"],
 },
 "Eb": {
- "major":   ["3 1 5 3|o 1 1 3|1", "5 3 1 5|1 3 4 4|3", "1 5 3 1|1 1 3 4|8", "5 1 3 1|4 3 1 2|10|Chop chord (Monroe G chop shape, not in the book)"],
- "minor":   ["5 1 5 b3|3 1 1 2|1", "5 b3 1 5|1 2 4 4|3", "1 5 b3 1|1 1 2 4|8"],
+ "major":   ["3 1 5 3|o 1 1 3|1", "5 3 1 5|1 3 4 4|3", "1 5 3 1|1 1 3 4|8", "5 1 3 1|4 3 1 2|10|Chop chord (4-finger Monroe G shape, not in the book)", "x 1 3 1|x 3 1 2|10|Chop chord (3-finger G shape, G string muted, not in the book)", "1 3 1 5|4 1 2 3|5|Chop chord (4-finger C shape, not in the book)", "1 3 1 x|3 1 2 x|5|Chop chord (3-finger C shape, E string muted, not in the book)", "3 1 5 1|2 3 4 1|11|Chop chord (F shape, not in the book)"],
+ "minor":   ["5 1 5 b3|3 1 1 2|1", "5 b3 1 5|1 2 4 4|3", "1 5 b3 1|1 1 2 4|8", "x 1 b3 1|x 3 1 2|9|Minor chop chord (3-finger G shape, G string muted, not in the book)", "1 b3 1 5|4 1 2 3|4|Minor chop chord (4-finger C shape, not in the book)", "b3 1 5 1|1 3 4 1|11|Minor chop chord (F shape, barre, not in the book)"],
  "aug":     ["3 1 #5 3|o 1 2 3|1", "#5 1 #5 3|4 1 2 3|1", "1 #5 3 1|1 2 3 4|8"],
  "dim":     ["b5 1 b5 b3|2 1 o 3|1", "1 b3 b5 b5|4 1 o 2|4", "1 b5 b3 1|2 1 3 4|7"],
  "5":       ["5 1 5 x|3 1 1 x|1", "1 5 1 5|3 4 1 1|6", "1 5 5 1|1 1 4 3|8"],
@@ -153,12 +153,12 @@ DATA = {
  "m6":      ["5 1 6 b3|3 1 4 2|1", "6 b3 1 5|2 1 3 4|4", "1 5 b3 6|1 1 2 1|8"],
  "maj7":    ["3 1 7 5|o 1 3 4|1", "5 7 1 3|1 o 4 2|3", "1 5 3 7|1 1 3 4|8"],
  "maj9":    ["3 1 7 9|o 1 4 1|1", "7 9 1 3|4 1 3 1|3", "1 3 9 7|2 1 3 4|5"],
- "m7":      ["5 1 b7 b3|3 1 4 2|1", "b7 b3 1 5|2 1 3 4|4", "1 5 b3 b7|1 1 2 3|8"],
+ "m7":      ["5 1 b7 b3|3 1 4 2|1", "b7 b3 1 5|2 1 3 4|4", "1 5 b3 b7|1 1 2 3|8", "5 1 b7 b3|3 1 4 2|1|Minor seventh chop chord (closed 4-finger shape, not in the book)"],
  "m(maj7)": ["5 7 1 b3|2 o 4 1|2", "7 b3 1 5|4 1 2 3|4", "1 5 b3 7|1 1 2 3|8"],
  "m7b5":    ["b5 1 b7 b3|2 1 4 3|1", "b7 b3 1 b5|3 1 4 2|4", "1 b5 b3 b7|2 1 3 4|7"],
  "m9":      ["b7 b3 1 9|3 2 4 1|1", "1 b3 9 b7|2 1 3 4|4", "9 b7 b3 1|2 3 1 4|9"],
  "m11":     ["11 1 b7 b3|1 1 4 2|1", "b7 b3 1 11|3 1 4 1|4", "1 11 b3 b7|2 1 4 4|6"],
- "7":       ["3 1 b7 5|o 1 3 4|1", "b7 3 1 5|2 1 3 4|5", "1 5 3 b7|1 1 3 2|8"],
+ "7":       ["3 1 b7 5|o 1 3 4|1", "b7 3 1 5|2 1 3 4|5", "1 5 3 b7|1 1 3 2|8", "5 1 b7 3|2 1 4 3|1|Seventh chop chord (closed 4-finger shape, not in the book)"],
  "7sus4":   ["5 1 b7 4|2 1 4 4|1", "b7 4 1 5|1 1 1 1|6", "1 5 4 b7|1 1 4 2|8"],
  "+7":      ["#5 1 b7 3|3 1 4 2|1", "3 #5 1 b7|o 3 1 4|6", "1 #5 3 b7|1 2 4 3|8"],
  "7b5":     ["3 1 b7 b5|o 1 3 4|1", "b7 3 1 b5|2 1 3 1|5", "1 b5 3 b7|2 1 4 3|7"],
@@ -259,9 +259,27 @@ def main(out):
     w("neck to high. The data is meant to be parsed by a web app in which the user")
     w("picks the key (root) and the chord quality.")
     w("")
-    w("One pattern is not from the book: the classic bluegrass *chop chord* (the")
-    w("four-finger \"Monroe\" G chop, =7-5-2-3= in G) is added as a fourth major")
-    w("voicing in every key. It has no open strings, so it moves to any key.")
+    w("Bluegrass *chop chords* are added in every key. They are not from the book.")
+    w("A chop is a short, percussive chord on the off-beats (2 and 4): strum, then")
+    w("ease the fretting fingers so the strings stop ringing. That is why chop")
+    w("shapes use no open strings, and why every one of them is movable.")
+    w("")
+    w("| Chop shape          | Quality | In G       | Intervals (G D A E) | Notes                                  |")
+    w("|---------------------+---------+------------+---------------------+----------------------------------------|")
+    w("| Monroe G (4-finger) | major   | =7-5-2-3=  | 5 1 3 1             | The classic bluegrass chop             |")
+    w("| G shape, 3-finger   | major   | =x-5-2-3=  | x 1 3 1             | G string muted (Jethro Burns style)    |")
+    w("| C shape, 4-finger   | major   | =12-9-10-10= | 1 3 1 5           | The \"D chop\" =7-4-5-5= in D          |")
+    w("| C shape, 3-finger   | major   | =12-9-10-x= | 1 3 1 x            | E string muted                         |")
+    w("| F shape             | major   | =4-5-5-3=  | 3 1 5 1             | Root on the D and E strings            |")
+    w("| G shape, 3-finger   | minor   | =x-5-1-3=  | x 1 b3 1            | Major 3-finger G shape, 3rd lowered    |")
+    w("| C shape, 4-finger   | minor   | =12-8-10-10= | 1 b3 1 5          | Major C shape, 3rd lowered             |")
+    w("| F shape (barre)     | minor   | =3-5-5-3=  | b3 1 5 1            | Index barres the G and E strings       |")
+    w("| Closed 7th          | 7       | =7-5-8-7=  | 5 1 b7 3            | b7 on the A string, 3rd on top         |")
+    w("| Closed minor 7th    | m7      | =7-5-8-6=  | 5 1 b7 b3           | Closed 7th, 3rd lowered                |")
+    w("")
+    w("(The 4-finger Monroe G minor chop, =7-5-1-3=, spans seven frets and is left")
+    w("out; use the 3-finger minor shape or the F-shape minor.)")
+    w("")
     w("Rows that are not from the book have a value in the =Name= column.")
     w("")
     w("* Conventions")
@@ -280,8 +298,9 @@ def main(out):
     w("  =b3= minor third, =3= major third, =4=/=11=, =b5=, =5=, =#5=, =6=/=13=,")
     w("  =bb7= (diminished seventh), =b7=, =7=, =b9=, =9=, =#9=.")
     w("- Notes :: the pitch each string sounds, spelled correctly for the key.")
-    w("- Movable :: =yes= when the voicing uses no open strings. Such a shape can be")
-    w("  slid up or down the neck to play the same quality in any key (shift every")
+    w("- Movable :: =yes= when the voicing uses no open strings (muted strings are")
+    w("  fine). Such a shape can be slid up or down the neck to play the same")
+    w("  quality in any key (shift every")
     w("  fret by the number of semitones between the old and the new root).")
     w("  Shapes with open strings only work in the key shown.")
     w("- Name :: empty for book voicings; otherwise the name of an added pattern.")
@@ -347,7 +366,7 @@ def main(out):
                 fr = v["frets"]
                 notes = " ".join("x" if f is None else spell(key, iv) for f, iv in zip(fr, v["intervals"]))
                 ivs = " ".join("x" if f is None else iv for f, iv in zip(fr, v["intervals"]))
-                movable = "yes" if all(f is not None and f > 0 for f in fr) else "no"
+                movable = "yes" if 0 not in fr and any(fr) else "no"
                 fretted = [f for f in fr if f]
                 lo = min(fretted) if fretted else 0
                 shape = "-".join("x" if f is None else ("o" if f == 0 else str(f - lo)) for f in fr)
