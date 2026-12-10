@@ -26,10 +26,10 @@ Open `index.html` in a browser. There is no build step and no server is needed.
 
 - `index.html`, `app.js`, `style.css`: the app
 - `chord-patterns.js`: chord data, generated from `data/CHORD-PATTERNS.org`
-- `data/CHORD-PATTERNS.org`: 340 chord patterns (keys C, D♭, D, E♭; 28 qualities × 3 from
-  a mandolin chord book, plus the classic four-finger chop chord) with frets, fingers,
-  intervals, notes, position and movable shape. Other keys are made by sliding the movable
-  shapes.
+- `data/CHORD-PATTERNS.org`: 376 chord patterns (keys C, D♭, D, E♭; 28 qualities × 3 from
+  a mandolin chord book, plus 10 bluegrass chop chord shapes for major, minor, 7 and m7)
+  with frets, fingers, intervals, notes, position and movable shape. Other keys are made
+  by sliding the movable shapes (no open strings; muted strings are fine).
 - `data/CHORD.org`: the 28 chord qualities with abbreviations and formulas
 - `tools/transcription.py`: the hand transcription of the book diagrams. It computes and
   checks every fret and writes `data/CHORD-PATTERNS.org`:

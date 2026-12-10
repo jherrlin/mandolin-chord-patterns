@@ -95,7 +95,8 @@
   ];
 
   // ------------------------------------------------------------- voicings
-  const movable = (v) => v.frets.every((f) => f !== null && f > 0);
+  // Movable = no open strings (muted strings are fine, as in 3-finger chops).
+  const movable = (v) => v.frets.every((f) => f !== 0) && v.frets.some((f) => f !== null);
   const fretKey = (frets) => frets.map((f) => (f === null ? 'x' : f)).join('-');
 
   // Shift a movable voicing by d semitones, choosing the octave that keeps it
